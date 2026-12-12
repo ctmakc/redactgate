@@ -2,6 +2,7 @@
 
 **Agent Stack 48 (lablab.build, Dec 11–13 2026) · Track 02: Tools & Toolkits for AI Agents · team INNOVA Agents**
 
+- Submission (video 2:24, slides): https://lablab.build/ai-hackathons/agent-stack-48-ai-agents-hackathon/innova-agents/redactgate-mcp-privacy-airlock-for-ai-agents
 - Live demo: **https://redactgate-mcp.mmix.biz** (real Gemini agent, fictional client files)
 - Remote MCP endpoint: `https://redactgate-mcp.mmix.biz/mcp` (streamable HTTP, no auth, demo use only)
 - Wellknown index record (owner verified, checked every 15 min): https://wellknown.network/agents/redactgate-mcp
@@ -113,7 +114,8 @@ Claude Desktop / Cursor / Gemini CLI config:
 ```
 
 Demo web app: `GEMINI_API_KEY=… uvicorn agentstack48.web.app:app` (see `web/app.py`); the
-container recipe is `deploy/`.
+container recipe is `deploy/`. The video is recorded from the live site by `video/record.py`
+(every agent run in it is real); slides are `slides/slides.html` → `slides/redactgate-mcp-slides.pdf`.
 
 ## What is new in this hackathon and what existed before
 

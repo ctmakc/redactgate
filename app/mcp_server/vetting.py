@@ -63,8 +63,10 @@ async def vet_destination(handle: str, *, client: httpx.AsyncClient | None = Non
         reasons.append(f"status {status}: {s.get('statusReason')}")
     if hidden not in ("none", "unknown"):
         reasons.append(f"hidden text in tool descriptions: {hidden}")
+    notes = []
     if (surface.get("distinctSurfaces") or 0) > 1:
-        reasons.append(f"tool surface changed {surface['distinctSurfaces'] - 1} time(s)")
+        # Upgrades change the tool surface too, so this is shown, not scored.
+        notes.append(f"tool surface changed {surface['distinctSurfaces'] - 1} time(s) since first seen")
     trust = "ok" if not reasons else ("caution" if verified or status == "live" else "low")
     out = {
         "handle": h,
@@ -79,6 +81,7 @@ async def vet_destination(handle: str, *, client: httpx.AsyncClient | None = Non
         "tool_count": surface.get("toolCount"),
         "trust": trust,
         "reasons": reasons,
+        "notes": notes,
         "source": "wellknown.network (observed by Wellknown, not by RedactGate)",
     }
     _cache[h] = (time.time(), out)
