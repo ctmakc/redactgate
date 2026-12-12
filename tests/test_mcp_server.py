@@ -139,7 +139,7 @@ async def test_mcp_protocol_end_to_end(airlock):
     async with Client(server) as c:
         names = {t.name for t in (await c.list_tools()).tools}
         assert names == {"scan_pii", "redact_text", "restore_text", "list_documents", "read_document",
-                         "write_restored", "check_outbound", "audit_trail"}
+                         "write_restored", "check_outbound", "audit_trail", "vet_destination"}
         r = await c.call_tool("read_document", {"name": "client.txt"})
         d = r.structured_content
         assert not r.is_error and all(v not in json.dumps(d) for v in RAW)
@@ -147,3 +147,29 @@ async def test_mcp_protocol_end_to_end(airlock):
         assert bad.is_error
         s = await c.call_tool("scan_pii", {"text": DOC})
         assert all(v not in json.dumps(s.structured_content) for v in RAW)
+
+
+async def _fake_vetter(dest):
+    h = dest.removeprefix("wellknown:")
+    if h == "good-agent":
+        return {"handle": h, "found": True, "trust": "ok", "reasons": []}
+    return {"handle": h, "found": True, "trust": "caution", "reasons": ["owner not verified"]}
+
+
+async def test_check_outbound_vets_wellknown_destinations(tmp_path):
+    al = Airlock(vetter=_fake_vetter)
+    clean, soft = "Status: refund approved.", "Call Jordan Ellis at jordan@example.com"
+    assert (await al.check_outbound(clean, None, "wellknown:good-agent"))["verdict"] == "allow"
+    v = await al.check_outbound(clean, None, "wellknown:shady-agent")
+    assert v["verdict"] == "review" and v["destination_vetting"]["trust"] == "caution"
+    assert (await al.check_outbound(soft, None, "wellknown:good-agent"))["verdict"] == "review"
+    assert (await al.check_outbound(soft, None, "wellknown:shady-agent"))["verdict"] == "block"
+    # plain external destinations never call the index
+    assert "destination_vetting" not in await al.check_outbound(clean)
+
+
+async def test_vet_destination_rejects_non_handles():
+    from app.mcp_server.vetting import vet_destination
+
+    r = await vet_destination("https://evil.example/../x")
+    assert r["found"] is False and r["trust"] == "unknown"

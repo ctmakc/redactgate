@@ -66,8 +66,8 @@ h2{font-size:clamp(28px,3.4vw,42px);line-height:1.1;letter-spacing:-.025em;font-
 pre.doc,pre.out{margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.6 var(--mono);color:#C9D2D6;background:var(--bg);border:1px solid var(--rule);border-radius:5px;padding:14px;max-height:380px;overflow:auto}
 .runbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 0}
 .log{list-style:none;margin:0;padding:0;font:13px/1.5 var(--mono);max-height:300px;overflow:auto}
-.log li{padding:8px 0;border-bottom:1px solid var(--rule);animation:print .22s var(--ease) both}
-.log li .k{color:var(--muted);display:inline-block;min-width:118px}
+.log li{padding:8px 0;border-bottom:1px solid var(--rule);animation:print .22s var(--ease) both;overflow-wrap:anywhere}
+.log li .k{color:var(--muted);display:inline-block;min-width:118px;margin-right:10px}
 .log li .t{color:var(--ink)}
 @keyframes print{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .wire{font:12.5px/1.6 var(--mono);color:#AEB9BE;background:var(--bg);border:1px solid var(--rule);border-radius:5px;padding:14px;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:0}
@@ -86,13 +86,15 @@ pre.doc,pre.out{margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.
 .row h3{margin:0 0 6px;font-size:18px;font-weight:600}
 .row p{margin:0;color:var(--muted);font-size:14px}
 .bars{display:grid;gap:10px}
-.bar{display:grid;grid-template-columns:150px 1fr 70px;align-items:center;gap:12px;font-size:14px}
+.bar{display:grid;grid-template-columns:190px 1fr 70px;align-items:center;gap:12px;font-size:14px}
 .bar .track{height:10px;background:var(--panel-2);border-radius:5px;overflow:hidden}
 .bar .fill{height:100%;background:var(--muted);width:0;transition:width 1.2s var(--ease)}
 .bar.us .fill{background:var(--seal)} .bar.bad .fill{background:var(--signal)}
 .bar .v{font:500 14px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
 /* playground */
 textarea{width:100%;min-height:170px;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:14px;font:13px/1.6 var(--mono)}
+.dest{display:flex;flex-direction:column;gap:6px;margin-top:14px;font:500 13px var(--mono);color:var(--muted)}
+.dest select{background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:10px;font:13px var(--mono)}
 textarea:focus,.btn:focus-visible,.tab:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
 /* connect */
 .code{position:relative}
@@ -115,7 +117,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   .hero{min-height:auto}
   .hero .wrap{padding-top:240px}
   .toolsl{grid-template-columns:1fr}
-  .bar{grid-template-columns:110px 1fr 60px}
+  .bar{grid-template-columns:120px 1fr 56px;font-size:13px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;margin-right:-20px;padding-bottom:4px}
+  .tab{white-space:nowrap}
   .meter b{font-size:28px}
   .sticky.on{display:block}
 }
@@ -148,7 +152,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <section id="run"><div class="wrap">
   <p class="eyebrow">live · real Gemini agent · fictional client files</p>
   <h2>Watch what actually goes over the wire</h2>
-  <p class="sub">Pick a client document. The agent (Gemini, function calling) must reply to the client, save the reply and file a ticket in an outside tracker. Its tools come from the RedactGate MCP server. On the right is the request body it really sent to Gemini.</p>
+  <p class="sub">Pick a client document. The agent (Gemini, function calling) must reply to the client, save the reply and file a ticket in an outside tracker. Its tools come from the RedactGate MCP server. The wire panel prints the request body it really sent to Gemini.</p>
   <div class="split">
     <div>
       <div class="colhead"><span>on your machine</span><span id="doclab"></span></div>
@@ -197,8 +201,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         <button class="btn" data-t="restore_text">restore_text</button>
         <button class="btn" data-t="check_outbound">check_outbound</button>
         <button class="btn" data-t="audit_trail">audit_trail</button>
+        <button class="btn" data-t="vet_destination">vet_destination</button>
       </div>
-      <p class="note">Tip: redact, then edit the redacted text and restore it; or paste a raw value into check_outbound.</p>
+      <label class="dest">destination for check_outbound / vet_destination
+        <select id="dest">
+          <option value="external">external (default)</option>
+          <option value="internal">internal</option>
+          <option value="wellknown:redactgate-mcp">wellknown:redactgate-mcp (owner verified)</option>
+          <option value="wellknown:pii-redact">wellknown:pii-redact (unclaimed)</option>
+        </select></label>
+      <p class="note">Tip: redact, then edit the redacted text and restore it; paste a raw value into check_outbound; or pick a Wellknown destination and see the verdict change.</p>
     </div>
     <div><div class="colhead"><span>tool result</span><span id="pstate"></span></div><pre class="out" id="pout">—</pre></div>
   </div>
@@ -207,7 +219,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <section id="connect"><div class="wrap">
   <p class="eyebrow">MCP · streamable HTTP or stdio</p>
   <h2>Put the airlock in front of your agent</h2>
-  <p class="sub">The public endpoint is for trying it out. For real client data run it on your own machine: it is one Python process, no database, keys live only in memory.</p>
+  <p class="sub">Listed and checked every 15 minutes on <a href="https://wellknown.network/agents/redactgate-mcp">Wellknown</a> (owner verified). The public endpoint is for trying it out. For real client data run it on your own machine: it is one Python process, no database, keys live only in memory.</p>
   <div class="split">
     <div>
       <div class="colhead"><span>tools</span></div>
@@ -220,6 +232,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
         <li><code>scan_pii</code> what is in this text</li>
         <li><code>audit_trail</code> hash-chained log, counts only</li>
         <li><code>list_documents</code> what the agent may open</li>
+        <li><code>vet_destination</code> asks the <a href="https://wellknown.network/agents/redactgate-mcp">Wellknown</a> index about a third-party agent</li>
       </ul>
     </div>
     <div class="code">
@@ -242,7 +255,7 @@ pip install -e . "mcp>=2"
   <span>RedactGate · AGPL-3.0 · MCP server built for Agent Stack 48 (Dec 2026) on top of the existing RedactGate engine</span>
   <span><a href="https://github.com/ctmakc/redactgate">github.com/ctmakc/redactgate</a></span>
 </div></footer>
-<div class="sticky" id="sticky"><a class="btn primary" href="#run">Run the agent live</a></div>
+<div class="sticky" id="sticky"><a class="btn primary" href="#run">Run the live demo</a></div>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -278,7 +291,7 @@ function handle(ev,d,mode){
   else if(ev.kind=="tool_call"){const a=Object.assign({},ev.args);if(a.text&&a.text.length>90)a.text=a.text.slice(0,90)+"…";li(`tool ${ev.tool}`,hl(JSON.stringify(a)));}
   else if(ev.kind=="tool_result"){const r=ev.result||{};let t=r.redacted_text?hl(r.redacted_text.slice(0,140))+"…":r.text?esc(r.text.slice(0,140))+"…":hl(JSON.stringify(r).slice(0,160));
     if(r.verdict)t=`verdict <b>${esc(r.verdict)}</b> ${esc((r.reasons||[]).join("; "))}`;li(`← ${ev.tool}`,t);}
-  else if(ev.kind=="model_text")li("gemini says",esc(ev.text.slice(0,200)));
+  else if(ev.kind=="model_text")li("gemini says",hl(ev.text.slice(0,220)));
   else if(ev.kind=="error")li("error",esc(ev.error));
   else if(ev.kind=="report"){const p=ev.report,n=p.labelled_values;
     roll($("#m1"),p.values_sent_to_model,n);$("#m1").classList.add(p.values_sent_to_model?"bad":"good");
@@ -296,7 +309,7 @@ $("#go").onclick=()=>run("airlock");$("#gobase").onclick=()=>run("baseline");
 let psid=null;
 document.querySelectorAll("[data-t]").forEach(b=>b.onclick=async()=>{
   const t=b.dataset.t;$("#pstate").textContent=t+"…";
-  const r=await fetch("/api/tool/"+t,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:$("#pin").value,session_id:psid})});
+  const r=await fetch("/api/tool/"+t,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:$("#pin").value,session_id:psid,destination:$("#dest").value})});
   const j=await r.json();if(j.session_id){psid=j.session_id;$("#sid").textContent="session "+psid.slice(0,8)+"…";}
   if(t=="redact_text"&&j.redacted_text){$("#pin").value=j.redacted_text;}
   $("#pout").innerHTML=hl(JSON.stringify(j,null,1));$("#pstate").textContent=r.ok?"ok":"error";
@@ -321,8 +334,9 @@ fetch("/api/bench").then(r=>r.json()).then(b=>{
 function bar(l,c,x,v){return `<div class="bar ${c}"><span>${l}</span><div class="track"><div class="fill" data-w="${(x||0)*100}"></div></div><span class="v">${v||(Math.round((x||0)*1000)/10).toFixed(1)+"%"}</span></div>`;}
 function observe(){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");e.target.querySelectorAll(".fill").forEach(f=>f.style.width=f.dataset.w+"%");io.unobserve(e.target);}}),{threshold:.2});
   document.querySelectorAll(".reveal").forEach(el=>io.observe(el));}
-const hero=document.querySelector(".hero");
-new IntersectionObserver(([e])=>$("#sticky").classList.toggle("on",!e.isIntersecting),{threshold:0}).observe(hero);
+const hero=document.querySelector(".hero"),st=$("#sticky");
+function stick(){st.classList.toggle("on",scrollY>hero.offsetHeight*.8)}
+addEventListener("scroll",stick,{passive:true});addEventListener("resize",stick);stick();
 </script>
 </body>
 </html>

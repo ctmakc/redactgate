@@ -31,6 +31,7 @@ from typing import Any
 from app.audit import compute_event_hash
 from app.desktop import ner_rules
 from app.mcp_server.cues import detect_name_cues, sweep
+from app.mcp_server.vetting import vet_destination
 from app.redaction.merge import merge_spans
 from app.redaction.placeholders import PLACEHOLDER_RE
 from app.redaction.regex_packs import load_packs
@@ -124,6 +125,7 @@ class Airlock:
         session_ttl_s: float = 6 * 3600,
         use_rule_ner: bool = True,
         use_cues: bool = True,
+        vetter: Any = vet_destination,
     ) -> None:
         self.packs = tuple(packs)
         self.inbox = inbox.resolve() if inbox else None
@@ -133,6 +135,7 @@ class Airlock:
         self.session_ttl_s = session_ttl_s
         self.use_rule_ner = use_rule_ner
         self.use_cues = use_cues
+        self.vetter = vetter
         self._store = InMemoryTokenStore()
         # Keys are per-process and never persisted: a restart forgets every mapping,
         # which is the right default for an agent-side airlock.
@@ -382,16 +385,29 @@ class Airlock:
                 verdict = "review" if destination != "internal" else "allow"
             else:
                 verdict = "allow"
-            if s is not None:
-                self._record(s, "check_outbound", counts, verdict)
+        vetting = None
         reasons = []
+        if destination.startswith("wellknown:") and self.vetter is not None:
+            # Third-party agent / MCP server: ask the Wellknown index who it is before data goes there.
+            vetting = await self.vetter(destination)
+            if vetting.get("trust") != "ok":
+                why = "; ".join(vetting.get("reasons") or ["not vetted"])
+                if verdict == "allow":
+                    verdict = "review"
+                    reasons.append(f"destination not vetted ({why})")
+                elif verdict == "review":
+                    verdict = "block"
+                    reasons.append(f"personal data to an unvetted destination ({why})")
+        if s is not None:
+            async with self._lock:
+                self._record(s, "check_outbound", counts, verdict)
         if hard:
             reasons.append(f"hard identifiers in clear text: {', '.join(hard)}")
         if known_hits:
             reasons.append(
                 f"{len(known_hits)} vaulted value(s) appear in clear text ({', '.join(sorted(set(known_hits)))})"
             )
-        if verdict == "review":
+        if verdict == "review" and spans:
             reasons.append("personal data in clear text — needs human approval before sending")
         return {
             "verdict": verdict,
@@ -400,6 +416,7 @@ class Airlock:
             "vaulted_value_hits": len(known_hits),
             "unknown_placeholders": unknown_ph,
             "reasons": reasons,
+            **({"destination_vetting": vetting} if vetting is not None else {}),
         }
 
     # ── audit ──────────────────────────────────────────────────────────────

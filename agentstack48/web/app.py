@@ -30,6 +30,7 @@ from starlette.routing import Mount, Route
 from agentstack48.agent import leak_report, run_agent
 from app.mcp_server.engine import Airlock, AirlockError
 from app.mcp_server.server import create_server
+from app.mcp_server.vetting import vet_destination
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLES = ROOT / "samples"
@@ -182,11 +183,24 @@ async def tool(req: Request) -> Response:
             out = await airlock.check_outbound(text, sid, str(b.get("destination", "external")))
         elif name == "audit_trail":
             out = airlock.audit(str(sid or ""))
+        elif name == "vet_destination":
+            out = await vet_destination(str(b.get("destination", ""))[:130])
         else:
             return JSONResponse({"error": "unknown tool"}, 404)
     except AirlockError as exc:
         return JSONResponse({"error": str(exc)}, 400)
     return JSONResponse(out)
+
+
+async def robots(_: Request) -> Response:
+    # Crawlers and agent indexes (e.g. Wellknown liveness checks) may reach /mcp; the page itself is noindex.
+    return Response("User-agent: *\nAllow: /\n", media_type="text/plain")
+
+
+async def wellknown_verify(_: Request) -> Response:
+    # Ownership proof for the Wellknown agent index (https://wellknown.network/agents/redactgate-mcp).
+    line = os.environ.get("WELLKNOWN_VERIFY", "")
+    return Response(line + "\n" if line else "", status_code=200 if line else 404, media_type="text/plain")
 
 
 async def health(_: Request) -> Response:
@@ -203,6 +217,8 @@ app = Starlette(
     routes=[
         Route("/", index),
         Route("/healthz", health),
+        Route("/robots.txt", robots),
+        Route("/.well-known/wellknown-verify.txt", wellknown_verify),
         Route("/static/{name}", static_file),
         Route("/api/docs", docs),
         Route("/api/bench", bench),

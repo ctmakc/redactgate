@@ -25,6 +25,7 @@ from pydantic import Field
 
 from app.mcp_server import __version__
 from app.mcp_server.engine import ALL_PACKS, Airlock, AirlockError
+from app.mcp_server.vetting import vet_destination as _vet
 
 INSTRUCTIONS = """\
 RedactGate is a privacy airlock. Protocol for agents:
@@ -38,6 +39,8 @@ RedactGate is a privacy airlock. Protocol for agents:
    real values back locally and writes the file. You never see them.
 4. Before sending any text outside (email, ticket, web form, another API), call
    check_outbound. verdict=block means do not send; verdict=review means ask a human.
+   If the destination is another agent or MCP server, pass destination='wellknown:<handle>'
+   (or call vet_destination) so it is checked against the Wellknown index first.
 5. audit_trail shows a tamper-evident log (counts only, never values) of what you did.
 """
 
@@ -196,13 +199,31 @@ def create_server(airlock: Airlock | None = None) -> tuple[MCPServer, Airlock]:
         text: Annotated[str, Field(description="The exact text about to be sent")],
         session_id: Annotated[str | None, Field(description="Session whose vaulted values must not leak")] = None,
         destination: Annotated[
-            str, Field(description="'external' (default) or 'internal'")
+            str,
+            Field(
+                description="'external' (default), 'internal', or 'wellknown:<handle>' for a "
+                "third-party agent / MCP server (vetted through the Wellknown index)"
+            ),
         ] = "external",
     ) -> dict[str, Any]:
         try:
             return await al.check_outbound(text, session_id, destination)
         except Exception as exc:  # noqa: BLE001
             raise _guard(exc) from None
+
+    @mcp.tool(
+        title="Vet a third-party agent or MCP server",
+        annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True),
+        description=(
+            "Look a destination agent / MCP server up in the Wellknown index before sending it "
+            "anything: is the owner verified, is it live, did its tools change, do its tool "
+            "descriptions hide text. Sends only the handle, never document text."
+        ),
+    )
+    async def vet_destination(
+        handle: Annotated[str, Field(description="Wellknown handle, e.g. 'redactgate-mcp'")],
+    ) -> dict[str, Any]:
+        return await _vet(handle)
 
     @mcp.tool(
         title="Tamper-evident audit trail",
