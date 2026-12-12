@@ -10,6 +10,8 @@ Client (OpenAI SDK / Cursor / LibreChat)  ──base_url=http://localhost:8088/v
    →  forward sanitized payload to AI_PROVIDER  →  re-inflate response  →  hash-chained audit
 ```
 
+> **New: RedactGate MCP — a privacy airlock for AI agents** (Agent Stack 48, Dec 2026). Nine MCP tools let any agent open client files, draft and file work while the cloud model only sees placeholders: same Gemini agent, 40/40 raw values sent without it, 0/40 with it. Live demo **[redactgate-mcp.mmix.biz](https://redactgate-mcp.mmix.biz)** · details in [`agentstack48/`](agentstack48/README.md) · `pip install -e ".[mcp]" && redactgate-mcp`.
+
 ![RedactGate admin console](docs/dashboard.png)
 
 **Landing page:** a self-contained marketing site lives in [`site/index.html`](site/index.html) (deploy to any static host). A launch kit is in [`docs/LAUNCH.md`](docs/LAUNCH.md).

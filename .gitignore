@@ -44,3 +44,7 @@ track_2b/out/
 eval/desktop/out/
 dist-desktop/
 site-desktop/downloads/
+
+# Agent Stack 48 demo outputs
+agentstack48/results/outbox/
+agentstack48/deploy/_ctx/

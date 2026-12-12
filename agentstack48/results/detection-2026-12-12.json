@@ -1,0 +1,30 @@
+{
+ "date": "2026-12-12T15:36:46+00:00",
+ "golden_heldout": [
+  {
+   "pipeline": "core",
+   "texts": 27,
+   "labelled": 89,
+   "detected": 72,
+   "typed_recall": 0.7303,
+   "typed_precision": 0.9028,
+   "masked_recall": 0.7865,
+   "ms_per_text": 0.15
+  },
+  {
+   "pipeline": "airlock",
+   "texts": 27,
+   "labelled": 89,
+   "detected": 89,
+   "typed_recall": 0.9101,
+   "typed_precision": 0.9101,
+   "masked_recall": 0.9663,
+   "ms_per_text": 0.78
+  }
+ ],
+ "demo_docs_devset": {
+  "documents": 5,
+  "values": 40,
+  "values_left_in_clear": 0
+ }
+}

@@ -29,13 +29,21 @@ ner = [
     "presidio-analyzer>=2.2",
     "spacy>=3.7",
 ]
+# MCP server (Agent Stack 48, 2026-12): `pip install -e ".[mcp]"`, then `redactgate-mcp`.
+mcp = [
+    "mcp>=2.3,<3",
+]
 dev = [
+    "mcp>=2.3,<3",
     "pytest>=8.2",
     "pytest-asyncio>=0.23",
     "respx>=0.21",
     "ruff>=0.5",
     "freezegun>=1.5",
 ]
+
+[project.scripts]
+redactgate-mcp = "app.mcp_server.server:main"
 
 [build-system]
 requires = ["setuptools>=68"]

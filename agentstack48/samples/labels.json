@@ -1,0 +1,52 @@
+{
+ "01_new_client_intake.txt": [
+  "Priya Raman",
+  "priya.raman@example.ca",
+  "Raman Design Studio Inc",
+  "186 876 454",
+  "299301014 RT0001",
+  "418 Bronson Avenue, Ottawa ON K1R 6J3",
+  "613-555-0172",
+  "Daniel Okafor",
+  "611-821-562",
+  "daniel.okafor@example.ca"
+ ],
+ "02_ircc_case_note.txt": [
+  "Marco Bellini",
+  "77 Laurier Avenue West, Ottawa ON K1P 5J2",
+  "Elena Sokolova",
+  "4747-5372",
+  "elena.sokolova@example.com",
+  "343-555-0119",
+  "Bellini Property Management Ltd"
+ ],
+ "03_us_payroll_question.txt": [
+  "Robert Delgado",
+  "126-69-4888",
+  "robert.delgado@example.com",
+  "(212) 555-0164",
+  "Ana Delgado",
+  "933-51-1544",
+  "05-2534667",
+  "Hudson Ridge Logistics LLC",
+  "Mark Feldman"
+ ],
+ "04_eu_invoice_dispute.txt": [
+  "Klaus Hoffmann",
+  "Hoffmann Maschinenbau GmbH",
+  "DE95 4323 3974 9344 5046 53",
+  "k.hoffmann@example.de",
+  "Sabine Weber",
+  "DE849652354"
+ ],
+ "05_ua_contract_request.txt": [
+  "Сонячна Долина",
+  "28518885",
+  "Коваленко Олена Петрівна",
+  "3575663908",
+  "UA455874043939093209548835361",
+  "+380 67 555 0143",
+  "olena.kovalenko@example.ua",
+  "Олена Коваленко"
+ ]
+}

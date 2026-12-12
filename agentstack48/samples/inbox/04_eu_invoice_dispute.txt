@@ -1,0 +1,13 @@
+Subject: Invoice 2026-118 paid twice
+
+Dear accounts team,
+
+Our client Klaus Hoffmann (Hoffmann Maschinenbau GmbH, USt-IdNr DE849652354) paid invoice
+2026-118 twice. Please refund the second payment of EUR 4,250.00 to:
+
+IBAN DE95 4323 3974 9344 5046 53
+Account holder: Klaus Hoffmann
+Email: k.hoffmann@example.de
+
+Kind regards,
+Sabine Weber
