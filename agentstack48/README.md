@@ -93,6 +93,15 @@ chain; 0 of 7 labelled values appear anywhere in its transcript
 (`results/claude-code-remote-run-1212.json`). The Python MCP SDK client and Wellknown's own
 `initialize` probe also work against the same endpoint.
 
+**4. Offline, in a Sandcovery sandbox.** A privacy airlock must not need the network.
+`agentstack48/sandcovery_run.py` creates a Sandcovery ephemeral box (free pool, Amazon EC2,
+2 vCPU), uploads the source and an offline wheelhouse, and runs everything after the Python
+install inside a fresh network namespace (`unshare -n`: only loopback, no route out — the
+free pool cannot apply `deny_all` egress, so the cut is made inside the box). There:
+`pip install --no-index` → **374 tests passed**, the held-out benchmark gave the same
+**96.6% / 91.0%**, the demo set 0 of 40 values left in clear, and an in-process MCP client
+listed 9 tools and got `block` for a raw SIN (`results/sandcovery-run-2026-12-12.json`).
+
 **Tests:** `pytest` → 374 passed, 6 skipped (17 new MCP tests: round-trip, consistency,
 path traversal, verdicts, Wellknown escalation, audit tamper detection, protocol end-to-end).
 
@@ -123,7 +132,7 @@ Existed before Dec 11 2026 (RedactGate, AGPL, since June 2026): the OpenAI-compa
 proxy, jurisdiction packs and validators, the vault, audit hash function, the Desktop offline
 anonymizer and its rule NER, the golden eval set.
 
-Built Dec 12 2026 for Agent Stack 48 (branch `agentstack48-mcp`): the MCP server
+Built Dec 12 2026 for Agent Stack 48 (branch `agentstack48-mcp`): the Sandcovery offline run, the MCP server
 (`app/mcp_server/`: engine, name cues + sweep, outbound guard, Wellknown vetting, session TTL
 purge), the airlock document pattern, the Gemini agent and both benchmarks, the fictional
 sample generator, the live demo app and its deployment, the Wellknown listing, the tests.
