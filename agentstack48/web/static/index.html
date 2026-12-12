@@ -41,6 +41,7 @@ h1 .ln>span{display:block;transform:translateY(105%);animation:up .9s var(--ease
 h1 .ln:nth-child(2)>span{animation-delay:.12s}
 .lede{max-width:560px;font-size:clamp(17px,1.6vw,19px);color:#C3CDD1;margin:0 0 28px;opacity:0;animation:fade .8s var(--ease) .35s forwards}
 .ph{font-family:var(--mono);font-size:.92em;color:var(--seal);background:var(--seal-dim);border-radius:4px;padding:0 5px;white-space:nowrap}
+.src{text-decoration:underline;text-decoration-color:var(--signal);text-decoration-thickness:1.5px;text-underline-offset:3px}
 .raw{font-family:var(--mono);font-size:.92em;color:var(--signal);background:var(--signal-dim);border-radius:4px;padding:0 5px}
 .ctas{display:flex;gap:12px;flex-wrap:wrap;opacity:0;animation:fade .8s var(--ease) .5s forwards}
 .btn{appearance:none;border:1px solid var(--rule);background:var(--panel);color:var(--ink);font:500 15px var(--sans);padding:12px 18px;border-radius:var(--r);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:border-color .2s,background .2s,transform .2s var(--ease)}
@@ -260,7 +261,9 @@ pip install -e . "mcp>=2"
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const hl=s=>esc(s).replace(/\[\[([A-Z][A-Z0-9_]*_[0-9a-f]{4,12})\]\]/g,'<span class="ph">[[$1]]</span>');
+let RAW=[];
+const hl=s=>{let h=esc(s).replace(/\[\[([A-Z][A-Z0-9_]*_[0-9a-f]{4,12})\]\]/g,'<span class="ph">[[$1]]</span>');
+  for(const r of RAW){const e=esc(r);if(e.length>2)h=h.split(e).join(`<span class="raw">${e}</span>`);}return h;};
 $("#cmd1").textContent=`claude mcp add --transport http redactgate ${location.origin}/mcp`;
 let docs=[],cur=0;
 fetch("/api/docs").then(r=>r.json()).then(d=>{docs=d.documents;
@@ -268,8 +271,8 @@ fetch("/api/docs").then(r=>r.json()).then(d=>{docs=d.documents;
   show(0);
   $("#tabs").onclick=e=>{const b=e.target.closest(".tab");if(b)show(+b.dataset.i)};
 });
-function show(i){cur=i;document.querySelectorAll(".tab").forEach((t,j)=>t.setAttribute("aria-selected",i==j));
-  $("#doc").textContent=docs[i].text;$("#doclab").textContent=`${docs[i].labelled} labelled values`;}
+function show(i){cur=i;RAW=[...docs[i].raw].sort((a,b)=>b.length-a.length);document.querySelectorAll(".tab").forEach((t,j)=>t.setAttribute("aria-selected",i==j));
+  let h=esc(docs[i].text);for(const r of RAW){const e=esc(r);h=h.split(e).join(`<span class="src">${e}</span>`);}$("#doc").innerHTML=h;$("#doclab").textContent=`${docs[i].labelled} labelled values`;}
 function li(k,t){const el=document.createElement("li");el.innerHTML=`<span class="k">${esc(k)}</span><span class="t">${t}</span>`;$("#log").appendChild(el);$("#log").scrollTop=1e6;}
 function roll(el,v,n){const b=el.querySelector("b");b.textContent=n!=null?`${v} / ${n}`:v;}
 async function run(mode){

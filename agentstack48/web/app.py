@@ -90,7 +90,9 @@ async def static_file(req: Request) -> Response:
 async def docs(_: Request) -> Response:
     out = []
     for name, vals in LABELS.items():
-        out.append({"name": name, "text": (SAMPLES / "inbox" / name).read_text(), "labelled": len(vals)})
+        # The labelled values are fictional; the page uses them to light up raw data on the wire.
+        out.append({"name": name, "text": (SAMPLES / "inbox" / name).read_text(), "labelled": len(vals),
+                    "raw": vals})
     return JSONResponse({"documents": out})
 
 
