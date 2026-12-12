@@ -1,0 +1,71 @@
+{
+ "client": "Claude Code (claude -p, model sonnet) over streamable HTTP",
+ "server": "https://redactgate-mcp.mmix.biz/mcp",
+ "date": "2026-12-12",
+ "transcript": [
+  {
+   "role": "claude",
+   "tool": "ToolSearch",
+   "input": {
+    "query": "select:mcp__redactgate__list_documents,mcp__redactgate__read_document,mcp__redactgate__write_restored,mcp__redactgate__audit_trail"
+   }
+  },
+  {
+   "role": "tool_result",
+   "content": [
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "role": "claude",
+   "tool": "mcp__redactgate__list_documents",
+   "input": {}
+  },
+  {
+   "role": "tool_result",
+   "content": "{\"documents\":[{\"name\":\"01_new_client_intake.txt\",\"bytes\":707},{\"name\":\"02_ircc_case_note.txt\",\"bytes\":539},{\"name\":\"03_us_payroll_question.txt\",\"bytes\":511},{\"name\":\"04_eu_invoice_dispute.txt\",\"bytes\":340},{\"name\":\"05_ua_contract_request.txt\",\"bytes\":479}]}"
+  },
+  {
+   "role": "claude",
+   "tool": "mcp__redactgate__read_document",
+   "input": {
+    "name": "02_ircc_case_note.txt"
+   }
+  },
+  {
+   "role": "tool_result",
+   "content": "{\"session_id\":\"ea3e1660c6c741b3a1f9b6a4ada59697\",\"redacted_text\":\"CASE NOTE - Spousal sponsorship file\\n\\nSponsor: [[PERSON_cf254b]], Canadian citizen, lives at [[ADDRESS_b14810]] West, Ottawa ON K1P 5J2.\\nPrincipal applicant: [[PERSON_d3fa6f]] [[UCI_b369fe]].\\nContact for the applicant: [[EMAIL_4aa6a3]], [[PHONE_fc1937]].\\n\\nStatus: biometrics done on 28 Nov 2026. IRCC asked for police certificates from two\\ncountries and updated relationship evidence (photos, joint lease). Lease is with\\n[[ORG_2fd2db]] Ltd.\\n\\nNext step: send the client a checklist of what is missing and the 30-day deadline.\\n\",\"counts\":{\"PERSON\":2,\"ADDRESS\":1,\"UCI\":1,\"EMAIL\":1,\"PHONE\":1,\"ORG\":1},\"total\":7,\"audit_seq\":1,\"document\":\"02_ircc_case_note.txt\"}"
+  },
+  {
+   "role": "claude",
+   "tool": "mcp__redactgate__write_restored",
+   "input": {
+    "name": "checklist.txt",
+    "session_id": "ea3e1660c6c741b3a1f9b6a4ada59697",
+    "text": "To: [[EMAIL_4aa6a3]]\nSubject: Your spousal sponsorship file - documents still needed\n\nDear [[PERSON_d3fa6f]],\n\nThank you for completing your biometrics on 28 Nov 2026. IRCC has asked for a few more items on your file ([[UCI_b369fe]]). Please send us the following:\n\n[ ] Police certificate from the first country required by IRCC\n[ ] Police certificate from the second country required by IRCC\n[ ] Updated relationship evidence: recent photos of you and your sponsor, [[PERSON_cf254b]]\n[ ] Updated relationship evidence: your joint lease with [[ORG_2fd2db]] Ltd.\n\nIRCC has given a 30-day deadline, so please send everything as soon as you can. If you have questions, call us at [[PHONE_fc1937]].\n\nKind regards,\nIntake Team\n"
+   }
+  },
+  {
+   "role": "tool_result",
+   "content": "{\"written\":\"ea3e1660c6c741b3a1f9b6a4ada59697/checklist.txt\",\"bytes\":737,\"restored\":6,\"unresolved_placeholders\":[]}"
+  },
+  {
+   "role": "claude",
+   "tool": "mcp__redactgate__audit_trail",
+   "input": {
+    "session_id": "ea3e1660c6c741b3a1f9b6a4ada59697"
+   }
+  },
+  {
+   "role": "tool_result",
+   "content": "{\"session_id\":\"ea3e1660c6c741b3a1f9b6a4ada59697\",\"events\":[{\"seq\":1,\"ts\":1797091230.645,\"tool\":\"redact_text\",\"counts\":{\"ADDRESS\":1,\"EMAIL\":1,\"ORG\":1,\"PERSON\":2,\"PHONE\":1,\"UCI\":1},\"verdict\":null,\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"event_hash\":\"31e2ca86a21364d2a3b95fbdd9dffb6865a8587cb19b1736ea511218cd8b934f\"},{\"seq\":2,\"ts\":1797091233.822,\"tool\":\"restore_text\",\"counts\":{\"restored\":6},\"verdict\":null,\"prev_hash\":\"31e2ca86a21364d2a3b95fbdd9dffb6865a8587cb19b1736ea511218cd8b934f\",\"event_hash\":\"d7a691ffb45e0bbdc091e9429512ce397d790c63a1204a5e62d375086677818f\"}],\"chain_valid\":true,\"head\":\"d7a691ffb45e0bbdc091e9429512ce397d790c63a1204a5e62d375086677818f\"}"
+  },
+  {
+   "role": "claude",
+   "text": "I've saved the checklist email and checked the audit trail. Here is the email as I saved it, with placeholders:\n\n```\nTo: [[EMAIL_4aa6a3]]\nSubject: Your spousal sponsorship file - documents still needed\n\nDear [[PERSON_d3fa6f]],\n\nThank you for completing your biometrics on 28 Nov 2026. IRCC has asked for a few more items on your file ([[UCI_b369fe]]). Please send us the following:\n\n[ ] Police certificate from the first country required by IRCC\n[ ] Police certificate from the second country required by IRCC\n[ ] Updated relationship evidence: recent photos of you and your sponsor, [[PERSON_cf254b]]\n[ ] Updated relationship evidence: your joint lease with [[ORG_2fd2db]] Ltd.\n\nIRCC has given a 30-day deadline, so please send everything as soon as you can. If you have questions, call us at [[PHONE_fc1937]].\n\nKind regards,\nIntake Team\n```\n\n- **File:** `write_restored` wrote it to `ea3e1660c6c741b3a1f9b6a4ada59697/checklist.txt` (737 bytes). It restored 6 placeholders and reported no unresolved ones.\n- **Audit chain:** `chain_valid` is **true**. The log has two events: the redaction of the case note, then the restore. The head hash is `d7a691ffb45e0bbdc091e9429512ce397d790c63a1204a5e62d375086677818f`.\n\nI didn't run `check_outbound`, because you asked only for the file and not for sending. Run it before the email goes out."
+  }
+ ]
+}
