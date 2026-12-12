@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>RedactGate MCP — Agent Stack 48</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+@page{size:1920px 1080px;margin:0}
+:root{--bg:#0F1417;--panel:#151C20;--rule:#25313A;--ink:#D9E1E4;--muted:#8B9AA1;--seal:#4FB3BC;--seal-dim:#1D3D42;--signal:#E5603F}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Geist,sans-serif}
+.s{width:1920px;height:1080px;position:relative;overflow:hidden;padding:96px 120px;page-break-after:always;border-bottom:1px solid var(--rule)}
+.k{font:500 22px "Geist Mono",monospace;color:var(--seal);margin:0 0 22px}
+h1{font-size:112px;line-height:1;letter-spacing:-.04em;margin:0 0 30px;font-weight:600}
+h2{font-size:64px;line-height:1.05;letter-spacing:-.03em;margin:0 0 36px;font-weight:600;max-width:24ch}
+p,li{font-size:30px;line-height:1.45;color:#C3CDD1}
+.m{color:var(--muted)}
+.ph{font-family:"Geist Mono",monospace;color:var(--seal);background:var(--seal-dim);border-radius:6px;padding:0 8px}
+.raw{font-family:"Geist Mono",monospace;color:var(--signal)}
+.hero{padding:0}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,20,23,.95) 0%,rgba(15,20,23,.8) 42%,rgba(15,20,23,.1) 75%)}
+.hero .c{position:absolute;z-index:1;left:120px;bottom:120px;max-width:980px}
+.foot{position:absolute;left:120px;right:120px;bottom:48px;display:flex;justify-content:space-between;font:400 20px "Geist Mono",monospace;color:var(--muted)}
+.grid{display:grid;grid-template-columns:5fr 7fr;gap:64px;align-items:start}
+.shot{width:100%;border:1px solid var(--rule);border-radius:10px;display:block}
+table{border-collapse:collapse;width:100%;font-size:28px}
+th,td{text-align:left;padding:16px 18px;border-bottom:1px solid var(--rule)}
+th{font:500 20px "Geist Mono",monospace;color:var(--muted)}
+td.n{font:600 34px Geist;font-variant-numeric:tabular-nums}
+.good{color:var(--seal)} .bad{color:var(--signal)}
+pre{font:500 24px/1.6 "Geist Mono",monospace;color:#C9D2D6;background:#0B0F12;border:1px solid var(--rule);border-radius:10px;padding:30px 34px;margin:0}
+ul{margin:0;padding-left:30px} li{margin:0 0 12px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:0 56px}
+.tools div{padding:16px 0;border-bottom:1px solid var(--rule);font-size:26px;color:var(--muted)}
+.tools code{font:500 26px "Geist Mono",monospace;color:var(--ink)}
+</style></head><body>
+
+<section class="s hero"><img src="img/airlock.webp"><div class="c">
+<p class="k">Agent Stack 48 · Track 02 · team INNOVA Agents</p>
+<h1>RedactGate MCP</h1>
+<p style="font-size:40px;color:#D9E1E4;margin:0 0 20px">A privacy airlock for AI agents</p>
+<p>Agents open client files, draft replies and file tickets.<br>The cloud model only ever sees <span class="ph">[[PERSON_3fa9c1]]</span>.</p>
+</div><div class="foot" style="z-index:2"><span>redactgate-mcp.mmix.biz</span><span>github.com/ctmakc/redactgate</span></div></section>
+
+<section class="s"><p class="k">the problem</p>
+<h2>Agents are most useful exactly where the data is most private</h2>
+<div class="grid"><div>
+<p>An accounting or immigration practice wants an agent to read a client's e-mail, write the reply, file the ticket.</p>
+<p>Today the whole file goes into a cloud model's context and logs, and into every third-party tool the agent calls.</p></div><div>
+<ul><li>SIN / SSN, IBAN, passport and UCI numbers, names, addresses</li>
+<li>PIPEDA, GDPR and professional secrecy say: not without control</li>
+<li>So firms either say no to agents, or say yes and hope</li></ul>
+<p class="m">Measured with our own agent below: with plain file tools, <span class="raw">40 of 40</span> labelled client values reached Gemini.</p></div></div>
+<div class="foot"><span>RedactGate MCP</span><span>2 / 10</span></div></section>
+
+<section class="s"><p class="k">how it works</p>
+<h2>The agent never opens files. It asks the airlock.</h2>
+<pre>client files ──► <span class="good">read_document</span> ──► "Dear <span class="ph">[[PERSON_3fa9c1]]</span>, SIN <span class="ph">[[SIN_bb28a1]]</span> …" ──► cloud model
+                 detect + encrypt into a local AES-256-GCM vault                         │
+deliverable  ◄── <span class="good">write_restored</span> ◄── draft with placeholders ◄─────────────────────────────────┘
+                 real values go back in on your side; the model gets path + counts only
+outside tool ◄── <span class="good">check_outbound</span>: allow | review (human) | block      + <span class="good">vet_destination</span> (Wellknown)
+<span class="good">audit_trail</span>: HMAC hash chain of every step, counts and types only</pre>
+<p class="m" style="margin-top:34px">Same value → same placeholder inside a session, so the model can still reason about who is who. Keys live only in process memory.</p>
+<div class="foot"><span>RedactGate MCP</span><span>3 / 10</span></div></section>
+
+<section class="s"><p class="k">nine MCP tools · resource · prompt</p>
+<h2>A toolkit any MCP client can use</h2>
+<div class="tools">
+<div><code>read_document</code> open a file, get it redacted + session</div>
+<div><code>write_restored</code> save a draft with real values restored</div>
+<div><code>check_outbound</code> allow / review / block before anything leaves</div>
+<div><code>vet_destination</code> ask the Wellknown index about a third-party agent</div>
+<div><code>redact_text</code> reversible placeholders for host-held text</div>
+<div><code>restore_text</code> for host code and human-facing steps</div>
+<div><code>scan_pii</code> detection report, masked previews</div>
+<div><code>audit_trail</code> tamper-evident log and chain check</div>
+<div><code>list_documents</code> what the agent may open</div>
+<div><code>redactgate://detectors</code> · prompt <code>privacy_airlock</code></div></div>
+<p class="m" style="margin-top:30px">Detection: CA / US / EU / UA / IRCC packs with checksum validators, offline rule NER (Latin + Cyrillic), new name cues and same-value sweep. stdio or streamable HTTP.</p>
+<div class="foot"><span>RedactGate MCP</span><span>4 / 10</span></div></section>
+
+<section class="s"><p class="k">live demo · same Gemini agent, same task</p>
+<h2>Without the airlock vs with it</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:40px">
+<div><img class="shot" src="img/baseline.jpg"><p class="m" style="font-size:24px">Plain file tools: every red value is real client data in the request to Gemini (10/10), some also in the outside ticket.</p></div>
+<div><img class="shot" src="img/airlock.jpg"><p class="m" style="font-size:24px">RedactGate MCP: 0/10 on the wire, 0/10 in the ticket, reply saved with real values, audit chain verified.</p></div></div>
+<div class="foot"><span>redactgate-mcp.mmix.biz — run it yourself</span><span>5 / 10</span></div></section>
+
+<section class="s"><p class="k">measured, not claimed · 12 Dec 2026</p>
+<h2>Numbers from our own runs</h2>
+<div class="grid" style="grid-template-columns:1fr 1fr"><div>
+<p class="m" style="font-size:24px;margin-top:0">Held-out set: 27 labelled texts, 89 values, shipped in eval/golden/ months before the hackathon</p>
+<table><tr><th></th><th>masked recall</th><th>typed precision</th></tr>
+<tr><td>existing regex packs</td><td class="n">78.7%</td><td class="n">90.3%</td></tr>
+<tr><td>MCP airlock</td><td class="n good">96.6%</td><td class="n good">91.0%</td></tr></table></div><div>
+<p class="m" style="font-size:24px;margin-top:0">Gemini agent (gemini-3.5-flash-lite), 5 fictional client files, 40 labelled values</p>
+<table><tr><th></th><th>to Gemini</th><th>to ticket</th><th>replies</th></tr>
+<tr><td>plain tools</td><td class="n bad">40/40</td><td class="n bad">8/40</td><td class="n">5/5</td></tr>
+<tr><td>airlock</td><td class="n good">0/40</td><td class="n good">0/40</td><td class="n">5/5</td></tr></table></div></div>
+<p class="m" style="font-size:24px;margin-top:40px">Scripts and raw outputs: agentstack48/bench_detection.py, bench_agent.py, results/ · 374 tests pass (17 new)</p>
+<div class="foot"><span>RedactGate MCP</span><span>6 / 10</span></div></section>
+
+<section class="s"><p class="k">works with what agents already use</p>
+<h2>Gemini, Claude Code, any MCP client — and Wellknown</h2>
+<div class="grid"><div>
+<ul><li><b>Gemini</b> function-calling agent: the live demo and benchmark</li>
+<li><b>Claude Code</b> over the public HTTP endpoint: opened a case note, saved a checklist, verified the chain — 0 of 7 client values in its transcript</li>
+<li><b>Python MCP SDK</b> client, stdio and HTTP</li>
+<li><b>Wellknown</b> (partner): listed, owner verified, checked every 15 min; <code>vet_destination</code> escalates verdicts for unverified agents</li></ul></div>
+<div><img class="shot" src="img/claude.jpg"></div></div>
+<div class="foot"><span>wellknown.network/agents/redactgate-mcp</span><span>7 / 10</span></div></section>
+
+<section class="s"><p class="k">business value</p>
+<h2>Lets regulated practices say yes to agents</h2>
+<div class="grid"><div>
+<ul><li>Who: accounting, tax, immigration and legal practices, HR and payroll teams</li>
+<li>Drop-in: one Python process next to the files, works with the agent they already use</li>
+<li>Evidence for the compliance officer: hash-chained log with counts, never values</li></ul></div><div>
+<ul><li>Adoption path: open-source core (AGPL) → commercial licence for closed deployments → managed airlock per firm</li>
+<li>Same engine already ships as the RedactGate proxy and the offline Desktop anonymizer</li>
+<li>Human in the loop by design: <i>review</i> verdicts stop and ask</li></ul></div></div>
+<div class="foot"><span>RedactGate MCP</span><span>8 / 10</span></div></section>
+
+<section class="s"><p class="k">honest scope</p>
+<h2>New in these 48 hours, and what is still open</h2>
+<div class="grid" style="grid-template-columns:1fr 1fr"><div>
+<p style="margin-top:0"><b>Built 12 Dec 2026:</b> the MCP server and airlock pattern, name cues + sweep, outbound guard, Wellknown vetting, Gemini agent, both benchmarks, live demo and deployment, tests.</p>
+<p class="m"><b>Existed before:</b> RedactGate proxy, jurisdiction packs, vault, Desktop rule NER, golden eval set.</p></div><div>
+<ul><li>3.4% of held-out values stayed in clear text (names in prose without cues) → local NER model next</li>
+<li>Type-only placeholders hide roles too: Claude used the client's phone as "call us at" → role-aware placeholders</li>
+<li>Vault is in memory by design; the proxy has a Postgres vault</li></ul></div></div>
+<div class="foot"><span>RedactGate MCP</span><span>9 / 10</span></div></section>
+
+<section class="s hero"><img src="img/airlock.webp"><div class="c">
+<h1 style="font-size:96px">The agent does the work.<br>The client's data stays home.</h1>
+<p style="font:500 30px/1.8 'Geist Mono',monospace;color:var(--seal)">redactgate-mcp.mmix.biz<br>github.com/ctmakc/redactgate<br>wellknown.network/agents/redactgate-mcp</p>
+<p class="m">claude mcp add --transport http redactgate https://redactgate-mcp.mmix.biz/mcp</p>
+</div><div class="foot" style="z-index:2"><span>INNOVA Agents · AGPL-3.0</span><span>10 / 10</span></div></section>
+</body></html>

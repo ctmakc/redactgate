@@ -96,6 +96,14 @@ async def docs(_: Request) -> Response:
     return JSONResponse({"documents": out})
 
 
+async def claude_run(_: Request) -> Response:
+    return JSONResponse(json.loads((ROOT / "results" / "claude-code-remote-run-1212.json").read_text()))
+
+
+async def claude_page(_: Request) -> Response:
+    return FileResponse(STATIC / "claude-run.html", headers={"cache-control": "no-cache"})
+
+
 async def bench(_: Request) -> Response:
     res = ROOT / "results"
     det = sorted(res.glob("detection-*.json"))
@@ -224,6 +232,8 @@ app = Starlette(
         Route("/static/{name}", static_file),
         Route("/api/docs", docs),
         Route("/api/bench", bench),
+        Route("/api/claude-run", claude_run),
+        Route("/claude-run", claude_page),
         Route("/api/run", run, methods=["POST"]),
         Route("/api/tool/{name}", tool, methods=["POST"]),
         Mount("/", app=mcp_app),

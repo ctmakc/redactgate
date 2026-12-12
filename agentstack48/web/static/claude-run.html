@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code × RedactGate MCP — transcript of a real run</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0F1417;--panel:#151C20;--rule:#25313A;--ink:#D9E1E4;--muted:#8B9AA1;--seal:#4FB3BC;--seal-dim:#1D3D42}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Geist",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:40px 32px 80px}
+h1{font-size:34px;letter-spacing:-.02em;margin:0 0 6px;font-weight:600}
+p.sub{color:var(--muted);margin:0 0 26px}
+.term{background:#0B0F12;border:1px solid var(--rule);border-radius:8px;padding:20px 22px;font:13.5px/1.65 "Geist Mono",monospace;white-space:pre-wrap;word-break:break-word}
+.cmd{color:var(--muted)} .tool{color:#E6C36A} .res{color:#9FB0B6} .say{color:var(--ink)}
+.ph{color:var(--seal);background:var(--seal-dim);border-radius:3px;padding:0 3px}
+.row{opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;margin:0 0 12px}
+.row.in{opacity:1;transform:none}
+a{color:var(--seal)}
+</style></head><body><div class="wrap">
+<h1>Claude Code × RedactGate MCP</h1>
+<p class="sub">Transcript of a real run on 12 Dec 2026 (<a href="https://github.com/ctmakc/redactgate/blob/main/agentstack48/results/claude-code-remote-run-1212.json">raw JSON</a>): <code>claude -p</code> with Sonnet, connected to <code>https://redactgate-mcp.mmix.biz/mcp</code> over streamable HTTP. Raw client values in this transcript: <b>0 of 7</b>.</p>
+<div class="term" id="t"><div class="row in cmd">$ claude mcp add --transport http redactgate https://redactgate-mcp.mmix.biz/mcp
+$ claude -p "Open 02_ircc_case_note.txt, write a checklist email to the applicant, save it with write_restored, show the audit trail."</div></div>
+</div>
+<script>
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const hl=s=>esc(s).replace(/\[\[([A-Z][A-Z0-9_]*_[0-9a-f]{4,12})\]\]/g,'<span class="ph">[[$1]]</span>');
+fetch("/api/claude-run").then(r=>r.json()).then(d=>{
+  const t=document.getElementById("t");let i=0;
+  const rows=d.transcript.filter(o=>!(o.tool==="ToolSearch")&&!(o.role==="tool_result"&&Array.isArray(o.content)));
+  for(const o of rows){const el=document.createElement("div");el.className="row";
+    if(o.tool){const a=JSON.stringify(o.input||{});el.innerHTML=`<span class="tool">● ${esc(o.tool.replace("mcp__redactgate__",""))}</span> ${hl(a.length>260?a.slice(0,260)+"…":a)}`;}
+    else if(o.role==="tool_result"){const c=typeof o.content==="string"?o.content:JSON.stringify(o.content);el.innerHTML=`<span class="res">  ⎿ ${hl(c.length>320?c.slice(0,320)+"…":c)}</span>`;}
+    else{el.innerHTML=`<span class="say">${hl(o.text)}</span>`;}
+    t.appendChild(el);setTimeout(()=>el.classList.add("in"),400+i*900);i++;}
+});
+</script></body></html>
