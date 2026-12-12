@@ -1,0 +1,274 @@
+{
+ "date": "2026-12-12T17:10:44+00:00",
+ "steps": [
+  {
+   "command": "dnf install -y -q python3.12 >/tmp/dnf.log 2>&1; python3.12 --version",
+   "exit_code": 0,
+   "stdout": "Python 3.12.16\n",
+   "stderr": "",
+   "seconds": 24.5
+  },
+  {
+   "command": "uname -r; nproc; head -2 /etc/os-release; python3.12 --version",
+   "exit_code": 0,
+   "stdout": "6.1.192-240.417.amzn2023.x86_64\n2\nNAME=\"Amazon Linux\"\nVERSION=\"2023\"\nPython 3.12.16\n",
+   "stderr": "",
+   "seconds": 1.4
+  },
+  {
+   "command": "python3.12 -c \"import urllib.request as u; u.urlopen('https://pypi.org', timeout=8)\" >/dev/null 2>&1 && echo BOX_NETWORK_OPEN || echo BOX_NETWORK_BLOCKED",
+   "exit_code": 0,
+   "stdout": "BOX_NETWORK_OPEN\n",
+   "stderr": "",
+   "seconds": 1.5
+  },
+  {
+   "command": "unshare -n bash /tmp/run_offline.sh",
+   "exit_code": 0,
+   "stdout": "== network inside this namespace\nlo 127.0.0.1/8\nlo ::1/128\nlo:\nNETWORK_BLOCKED\n== unpack\n== offline install (pip --no-index from the uploaded wheelhouse)\n== pytest\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n374 passed, 6 skipped, 1 warning in 4.53s\n== detection benchmark\ncore masked 0.7865 typed_p 0.9028\nairlock masked 0.9663 typed_p 0.9101\ndemo values left in clear 0 of 40\n== MCP smoke (in-process client)\n9 tools; SIN [[SIN_041a91]], [[PERSON_eb80cc]] <[[EMAIL_a3233c]]>\ncheck_outbound: block\n",
+   "stderr": "  error: subprocess-exited-with-error\n  \n  \u00d7 pip subprocess to install build dependencies did not run successfully.\n  \u2502 exit code: 1\n  \u2570\u2500> [2 lines of output]\n      ERROR: Could not find a version that satisfies the requirement setuptools>=68 (from versions: none)\n      ERROR: No matching distribution found for setuptools>=68\n      [end of output]\n  \n  note: This error originates from a subprocess, and is likely not a problem with pip.\nerror: subprocess-exited-with-error\n\n\u00d7 pip subprocess to install build dependencies did not run successfully.\n\u2502 exit code: 1\n\u2570\u2500> See above for output.\n\nnote: This error originates from a subprocess, and is likely not a problem with pip.\n",
+   "seconds": 19.5
+  }
+ ],
+ "offer": "n/a (offer needs a management key)",
+ "create_status": 201,
+ "create": {
+  "id": "sbx_01a26b3c-51d6-729b-86c1-9c17f330fbb6",
+  "provider": "ec2",
+  "slug": "ec2/2x4",
+  "status": "running",
+  "egress": {
+   "mode": "allow_all"
+  },
+  "attempts": [
+   {
+    "duration_ms": 3578,
+    "failure": null,
+    "provider": "ec2",
+    "started_at": "2026-12-12T17:10:46.599Z"
+   }
+  ]
+ },
+ "egress": {
+  "reserved_bytes": null,
+  "settled_bytes": null
+ },
+ "upload": {
+  "bytes": 43877137,
+  "parts": 6,
+  "sha256_local": "0ecbae56c748778bd55d3ae531ed3d44120f284b6a224cf9aa6717fde2e3a7a6",
+  "remote": [
+   "0ecbae56c748778bd55d3ae531ed3d44120f284b6a224cf9aa6717fde2e3a7a6",
+   "/tmp/bundle.tgz",
+   "43877137"
+  ]
+ },
+ "monitor": {
+  "cpu": {
+   "cores": 2,
+   "load_average": [
+    0.83,
+    1.06,
+    0.5
+   ],
+   "usage_percent": 7.7272727272727675
+  },
+  "disks": [
+   {
+    "mount": "/sys/firmware/efi/efivars",
+    "total_bytes": 131072,
+    "used_bytes": 3072
+   },
+   {
+    "mount": "/",
+    "total_bytes": 64344797184,
+    "used_bytes": 10266750976
+   },
+   {
+    "mount": "/boot/efi",
+    "total_bytes": 10446848,
+    "used_bytes": 1349632
+   }
+  ],
+  "gpus": [],
+  "memory": {
+   "swap_total_bytes": 4294963200,
+   "swap_used_bytes": 0,
+   "total_bytes": 4005171200,
+   "used_bytes": 632049664
+  },
+  "network": {
+   "receive_bytes_per_second": 0,
+   "received_bytes": 163780012,
+   "sent_bytes": 958800,
+   "transmit_bytes_per_second": 60.00000000000031
+  },
+  "processes": [
+   {
+    "command": "ssm-agent-worke",
+    "cpu_percent": 0.9090909090909137,
+    "memory_bytes": 29147136,
+    "pid": 2515,
+    "state": "S",
+    "threads": 16
+   },
+   {
+    "command": "ssm-document-wo",
+    "cpu_percent": 0.9090909090909137,
+    "memory_bytes": 23306240,
+    "pid": 5115,
+    "state": "S",
+    "threads": 6
+   },
+   {
+    "command": "sh",
+    "cpu_percent": 0.9090909090909137,
+    "memory_bytes": 2109440,
+    "pid": 5300,
+    "state": "S",
+    "threads": 1
+   },
+   {
+    "command": "ksoftirqd/1",
+    "cpu_percent": 0.9090909090909137,
+    "memory_bytes": 0,
+    "pid": 21,
+    "state": "S",
+    "threads": 1
+   },
+   {
+    "command": "dockerd",
+    "cpu_percent": 0,
+    "memory_bytes": 88555520,
+    "pid": 2437,
+    "state": "S",
+    "threads": 9
+   },
+   {
+    "command": "containerd",
+    "cpu_percent": 0,
+    "memory_bytes": 48177152,
+    "pid": 2169,
+    "state": "S",
+    "threads": 8
+   },
+   {
+    "command": "systemd",
+    "cpu_percent": 0,
+    "memory_bytes": 18296832,
+    "pid": 1,
+    "state": "S",
+    "threads": 1
+   },
+   {
+    "command": "amazon-ssm-agen",
+    "cpu_percent": 0,
+    "memory_bytes": 17584128,
+    "pid": 2428,
+    "state": "S",
+    "threads": 8
+   },
+   {
+    "command": "systemd-resolve",
+    "cpu_percent": 0,
+    "memory_bytes": 16211968,
+    "pid": 1970,
+    "state": "S",
+    "threads": 1
+   },
+   {
+    "command": "systemd-journal",
+    "cpu_percent": 0,
+    "memory_bytes": 15269888,
+    "pid": 1302,
+    "state": "S",
+    "threads": 1
+   },
+   {
+    "command": "systemd-udevd",
+    "cpu_percent": 0,
+    "memory_bytes": 12095488,
+    "pid": 1936,
+    "state": "S",
+    "threads": 1
+   },
+   {
+    "command": "systemd-network",
+    "cpu_percent": 0,
+    "memory_bytes": 10616832,
+    "pid": 2146,
+    "state": "S",
+    "threads": 1
+   },
+   {
+    "command": "systemd-logind",
+    "cpu_percent": 0,
+    "memory_bytes": 10534912,
+    "pid": 2124,
+    "state": "S",
+    "threads": 1
+   },
+   {
+    "command": "systemd-homed",
+    "cpu_percent": 0,
+    "memory_bytes": 8351744,
+    "pid": 2116,
+    "state": "S",
+    "threads": 1
+   },
+   {
+    "command": "amazon-ecs-volu",
+    "cpu_percent": 0,
+    "memory_bytes": 7933952,
+    "pid": 2163,
+    "state": "S",
+    "threads": 4
+   },
+   {
+    "command": "sshd",
+    "cpu_percent": 0,
+    "memory_bytes": 7028736,
+    "pid": 2434,
+    "state": "S",
+    "threads": 1
+   },
+   {
+    "command": "dbus-broker-lau",
+    "cpu_percent": 0,
+    "memory_bytes": 4255744,
+    "pid": 2098,
+    "state": "S",
+    "threads": 1
+   },
+   {
+    "command": "awk",
+    "cpu_percent": 0,
+    "memory_bytes": 4067328,
+    "pid": 5127,
+    "state": "S",
+    "threads": 1
+   },
+   {
+    "command": "gssproxy",
+    "cpu_percent": 0,
+    "memory_bytes": 3973120,
+    "pid": 2176,
+    "state": "S",
+    "threads": 6
+   },
+   {
+    "command": "sh",
+    "cpu_percent": 0,
+    "memory_bytes": 3735552,
+    "pid": 5121,
+    "state": "S",
+    "threads": 1
+   }
+  ],
+  "read_at": "2026-12-12T17:12:08.009Z",
+  "sample_ms": 1100,
+  "sandbox_id": "sbx_01a26b3c-51d6-729b-86c1-9c17f330fbb6",
+  "uptime_seconds": 187.2
+ },
+ "destroy_status": 200
+}
