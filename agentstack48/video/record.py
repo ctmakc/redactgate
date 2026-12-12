@@ -238,7 +238,7 @@ def build() -> Path:
         parts = chunks(e["text"])
         weights = [max(12, len(p)) for p in parts]
         t = e["t"] - t0
-        for ptxt, wgt in zip(parts, weights):
+        for ptxt, wgt in zip(parts, weights, strict=True):
             d = e["dur"] * wgt / sum(weights)
             ass.append(f"Dialogue: 0,{ts(t, '.')},{ts(t + d, '.')},Sub,,0,0,0,,{ptxt}")
             k += 1
