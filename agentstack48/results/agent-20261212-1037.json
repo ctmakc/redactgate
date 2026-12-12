@@ -1,0 +1,32 @@
+{
+ "date": "2026-12-12T15:37:55+00:00",
+ "model": "gemini-3.5-flash",
+ "summary": {
+  "airlock": {
+   "runs": 1,
+   "labelled_values": 10,
+   "values_sent_to_model": 0,
+   "values_sent_to_external_ticket": 0,
+   "replies_saved": 1,
+   "replies_with_placeholders_left": 0,
+   "median_seconds": 12.46
+  }
+ },
+ "runs": [
+  {
+   "mode": "airlock",
+   "document": "01_new_client_intake.txt",
+   "labelled_values": 10,
+   "values_sent_to_model": 0,
+   "values_sent_to_external_ticket": 0,
+   "reply_saved": true,
+   "placeholders_left_in_reply": 0,
+   "real_values_in_saved_reply": 3,
+   "tickets_sent": 1,
+   "turns": 5,
+   "seconds": 12.46,
+   "error": null,
+   "repeat": 0
+  }
+ ]
+}

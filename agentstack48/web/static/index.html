@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RedactGate MCP — a privacy airlock for AI agents (live demo)</title>
+<meta name="description" content="RedactGate MCP lets AI agents read client files, draft replies and file tickets while the cloud model only sees placeholders. Live demo with a real Gemini agent.">
+<meta property="og:title" content="RedactGate MCP — a privacy airlock for AI agents">
+<meta property="og:description" content="Agents work on client documents; the cloud model only ever sees placeholders. Live demo, real Gemini agent, measured leaks.">
+<meta property="og:image" content="/static/og.jpg">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0F1417; --panel:#151C20; --panel-2:#1A2227; --rule:#25313A; --ink:#D9E1E4; --muted:#8B9AA1;
+  --seal:#4FB3BC; --seal-dim:#1D3D42; --signal:#E5603F; --signal-dim:#3A1E17;
+  --sans:"Geist",ui-sans-serif,sans-serif; --mono:"Geist Mono",ui-monospace,monospace;
+  --r:6px; --ease:cubic-bezier(.16,1,.3,1); --pad:clamp(16px,4vw,56px);
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--seal);text-underline-offset:3px}
+code,pre,.mono{font-family:var(--mono)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 var(--pad)}
+/* hero */
+.hero{position:relative;min-height:min(88vh,820px);display:flex;align-items:flex-end;overflow:hidden;border-bottom:1px solid var(--rule)}
+.hero picture,.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%}
+.hero img{transform:scale(1.06);animation:settle 1.8s var(--ease) .1s forwards}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,20,23,.94) 0%,rgba(15,20,23,.78) 38%,rgba(15,20,23,.15) 70%),linear-gradient(0deg,rgba(15,20,23,.95) 0%,rgba(15,20,23,0) 45%)}
+.hero .wrap{position:relative;z-index:1;padding-top:120px;padding-bottom:clamp(40px,7vh,80px);width:100%}
+.top{position:absolute;z-index:2;top:0;left:0;right:0;background:linear-gradient(180deg,rgba(15,20,23,.85),rgba(15,20,23,0))}
+.top .wrap{display:flex;justify-content:space-between;align-items:center;height:64px}
+.brand{font-weight:600;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.brand b{color:var(--seal);font-weight:600}
+.top nav a{color:var(--muted);text-decoration:none;margin-left:22px;font-size:14px}
+.top nav a:hover{color:var(--ink)}
+h1{font-size:clamp(38px,6.2vw,76px);line-height:1.02;letter-spacing:-.035em;font-weight:600;margin:0 0 20px;max-width:13ch}
+h1 .ln{display:block;overflow:hidden}
+h1 .ln>span{display:block;transform:translateY(105%);animation:up .9s var(--ease) forwards}
+h1 .ln:nth-child(2)>span{animation-delay:.12s}
+.lede{max-width:560px;font-size:clamp(17px,1.6vw,19px);color:#C3CDD1;margin:0 0 28px;opacity:0;animation:fade .8s var(--ease) .35s forwards}
+.ph{font-family:var(--mono);font-size:.92em;color:var(--seal);background:var(--seal-dim);border-radius:4px;padding:0 5px;white-space:nowrap}
+.raw{font-family:var(--mono);font-size:.92em;color:var(--signal);background:var(--signal-dim);border-radius:4px;padding:0 5px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;opacity:0;animation:fade .8s var(--ease) .5s forwards}
+.btn{appearance:none;border:1px solid var(--rule);background:var(--panel);color:var(--ink);font:500 15px var(--sans);padding:12px 18px;border-radius:var(--r);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:border-color .2s,background .2s,transform .2s var(--ease)}
+.btn:hover{border-color:var(--seal);transform:translateY(-1px)}
+.btn.primary{background:var(--seal);border-color:var(--seal);color:#0B1013}
+.btn.primary:hover{background:#63C3CB}
+.btn:disabled{opacity:.5;cursor:wait;transform:none}
+.heroline{margin-top:34px;display:flex;gap:10px 28px;flex-wrap:wrap;font-size:14px;color:var(--muted);opacity:0;animation:fade .8s var(--ease) .65s forwards}
+.heroline strong{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+@keyframes settle{to{transform:scale(1)}} @keyframes up{to{transform:none}} @keyframes fade{to{opacity:1}}
+/* sections */
+section{padding:clamp(48px,8vw,96px) 0;border-bottom:1px solid var(--rule)}
+.eyebrow{font:500 13px var(--mono);color:var(--seal);margin:0 0 12px}
+h2{font-size:clamp(28px,3.4vw,42px);line-height:1.1;letter-spacing:-.025em;font-weight:600;margin:0 0 14px;max-width:22ch}
+.sub{color:var(--muted);max-width:640px;margin:0 0 32px}
+.split{display:grid;grid-template-columns:5fr 7fr;gap:0;border:1px solid var(--rule);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+.split>div{padding:20px;min-width:0}
+.split>div+div{border-left:1px dashed #36454F}
+.colhead{display:flex;justify-content:space-between;align-items:baseline;font:500 13px var(--mono);color:var(--muted);margin-bottom:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{font:500 13px var(--mono);padding:7px 10px;border-radius:5px;border:1px solid var(--rule);background:transparent;color:var(--muted);cursor:pointer}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--seal);background:var(--seal-dim)}
+pre.doc,pre.out{margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.6 var(--mono);color:#C9D2D6;background:var(--bg);border:1px solid var(--rule);border-radius:5px;padding:14px;max-height:380px;overflow:auto}
+.runbar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 0}
+.log{list-style:none;margin:0;padding:0;font:13px/1.5 var(--mono);max-height:300px;overflow:auto}
+.log li{padding:8px 0;border-bottom:1px solid var(--rule);animation:print .22s var(--ease) both}
+.log li .k{color:var(--muted);display:inline-block;min-width:118px}
+.log li .t{color:var(--ink)}
+@keyframes print{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.wire{font:12.5px/1.6 var(--mono);color:#AEB9BE;background:var(--bg);border:1px solid var(--rule);border-radius:5px;padding:14px;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:0}
+.wire .ph{font-size:1em}
+.meters{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);margin-top:16px}
+.meter{padding:14px 12px 4px 0}
+.meter b{display:block;font:600 34px/1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.meter span{font-size:13px;color:var(--muted)}
+.meter.bad b{color:var(--signal)} .meter.good b{color:var(--seal)}
+.result{margin-top:18px}
+.result h3{font:500 13px var(--mono);color:var(--muted);margin:0 0 8px}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+/* numbers */
+.rows{border-top:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:5fr 7fr;gap:24px;padding:22px 0;border-bottom:1px solid var(--rule)}
+.row h3{margin:0 0 6px;font-size:18px;font-weight:600}
+.row p{margin:0;color:var(--muted);font-size:14px}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:150px 1fr 70px;align-items:center;gap:12px;font-size:14px}
+.bar .track{height:10px;background:var(--panel-2);border-radius:5px;overflow:hidden}
+.bar .fill{height:100%;background:var(--muted);width:0;transition:width 1.2s var(--ease)}
+.bar.us .fill{background:var(--seal)} .bar.bad .fill{background:var(--signal)}
+.bar .v{font:500 14px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+/* playground */
+textarea{width:100%;min-height:170px;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:5px;padding:14px;font:13px/1.6 var(--mono)}
+textarea:focus,.btn:focus-visible,.tab:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+/* connect */
+.code{position:relative}
+.code pre{margin:0 0 12px;background:var(--bg);border:1px solid var(--rule);border-radius:5px;padding:14px 16px;font:13px/1.6 var(--mono);overflow:auto;color:#C9D2D6}
+.toolsl{display:grid;grid-template-columns:repeat(2,1fr);gap:0 24px;margin:0;padding:0;list-style:none}
+.toolsl li{padding:10px 0;border-bottom:1px solid var(--rule);font-size:14px;color:var(--muted)}
+.toolsl code{color:var(--ink)}
+footer{padding:36px 0 110px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.sticky{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;display:none}
+.sticky .btn{width:100%;justify-content:center;height:50px}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+@media (max-width:860px){
+  .split,.row{grid-template-columns:1fr}
+  .split>div+div{border-left:0;border-top:1px dashed #36454F}
+  .top nav a:not(.gh){display:none}
+  .hero picture img{object-position:70% 50%}
+  .hero::after{background:linear-gradient(0deg,rgba(15,20,23,.97) 0%,rgba(15,20,23,.82) 52%,rgba(15,20,23,.25) 100%)}
+  .hero{min-height:auto}
+  .hero .wrap{padding-top:240px}
+  .toolsl{grid-template-columns:1fr}
+  .bar{grid-template-columns:110px 1fr 60px}
+  .meter b{font-size:28px}
+  .sticky.on{display:block}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  h1 .ln>span{transform:none} .lede,.ctas,.heroline{opacity:1} .hero img{transform:none} .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/">Redact<b>Gate</b> MCP</a>
+  <nav><a href="#run">Live agent</a><a href="#numbers">Numbers</a><a href="#try">Playground</a><a href="#connect">Connect</a><a class="gh" href="https://github.com/ctmakc/redactgate/tree/main/agentstack48">GitHub</a></nav>
+</div></header>
+
+<main>
+<div class="hero">
+  <picture>
+    <source media="(max-width:860px)" srcset="/static/airlock-768.webp">
+    <img src="/static/airlock.webp" alt="A steel airlock door between a desk of client files and a hazy corridor; a redacted sheet waits on the airlock shelf" width="1280" height="720" fetchpriority="high">
+  </picture>
+  <div class="wrap">
+    <h1><span class="ln"><span>A privacy airlock</span></span><span class="ln"><span>for AI agents</span></span></h1>
+    <p class="lede">RedactGate MCP lets an agent open client files, draft replies and file tickets while the cloud model only ever sees placeholders like <span class="ph">[[PERSON_3fa9c1]]</span>. Real names and numbers go back in on your side, when the file is saved.</p>
+    <div class="ctas"><a class="btn primary" href="#run">Run the agent live</a><a class="btn" href="#connect">Connect your agent</a></div>
+    <div class="heroline" id="heroline"></div>
+  </div>
+</div>
+
+<section id="run"><div class="wrap">
+  <p class="eyebrow">live · real Gemini agent · fictional client files</p>
+  <h2>Watch what actually goes over the wire</h2>
+  <p class="sub">Pick a client document. The agent (Gemini, function calling) must reply to the client, save the reply and file a ticket in an outside tracker. Its tools come from the RedactGate MCP server. On the right is the request body it really sent to Gemini.</p>
+  <div class="split">
+    <div>
+      <div class="colhead"><span>on your machine</span><span id="doclab"></span></div>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <pre class="doc" id="doc">loading…</pre>
+      <div class="runbar">
+        <button class="btn primary" id="go">Run through the airlock</button>
+        <button class="btn" id="gobase" title="Same agent with a plain file tool">Run without it</button>
+      </div>
+      <p class="note">All people, companies and numbers here are invented. Runs are rate limited.</p>
+    </div>
+    <div>
+      <div class="colhead"><span>the wire → Gemini</span><span id="state">idle</span></div>
+      <ul class="log" id="log"><li><span class="k">waiting</span><span class="t">press run</span></li></ul>
+      <div class="meters">
+        <div class="meter" id="m1"><b>–</b><span>raw values sent to Gemini</span></div>
+        <div class="meter" id="m2"><b>–</b><span>raw values in the outside ticket</span></div>
+        <div class="meter" id="m3"><b>–</b><span>real values in the saved reply</span></div>
+      </div>
+      <div class="result"><h3>last request body sent to Gemini (conversation part)</h3><pre class="wire" id="wire">Run the agent to see the exact text that left this server.</pre></div>
+      <div class="result"><h3>reply saved for the client (restored on your side)</h3><pre class="out" id="reply">—</pre></div>
+      <div class="result"><h3>ticket sent to the outside tracker</h3><pre class="out" id="ticket">—</pre></div>
+      <p class="note" id="audit"></p>
+    </div>
+  </div>
+</div></section>
+
+<section id="numbers"><div class="wrap">
+  <p class="eyebrow">measured, not claimed</p>
+  <h2>Numbers from our own runs</h2>
+  <p class="sub">Scripts and raw result files are in the repository (<code>agentstack48/bench_*.py</code>, <code>agentstack48/results/</code>). Run them yourself.</p>
+  <div class="rows" id="rows"></div>
+</div></section>
+
+<section id="try"><div class="wrap">
+  <p class="eyebrow">playground · same tools the agent uses</p>
+  <h2>Paste anything, call the tools</h2>
+  <p class="sub">Calls go to the same airlock engine that serves <code>/mcp</code>. Nothing is stored beyond an in-memory session that expires in an hour.</p>
+  <div class="split">
+    <div>
+      <div class="colhead"><span>input</span><span id="sid"></span></div>
+      <textarea id="pin">Hi, I'm Jordan Ellis (jordan.ellis@example.com, 613-555-0190). My SIN is 130 692 544. Please wire the refund to GB82 WEST 1234 5698 7654 32.</textarea>
+      <div class="runbar">
+        <button class="btn" data-t="scan_pii">scan_pii</button>
+        <button class="btn primary" data-t="redact_text">redact_text</button>
+        <button class="btn" data-t="restore_text">restore_text</button>
+        <button class="btn" data-t="check_outbound">check_outbound</button>
+        <button class="btn" data-t="audit_trail">audit_trail</button>
+      </div>
+      <p class="note">Tip: redact, then edit the redacted text and restore it; or paste a raw value into check_outbound.</p>
+    </div>
+    <div><div class="colhead"><span>tool result</span><span id="pstate"></span></div><pre class="out" id="pout">—</pre></div>
+  </div>
+</div></section>
+
+<section id="connect"><div class="wrap">
+  <p class="eyebrow">MCP · streamable HTTP or stdio</p>
+  <h2>Put the airlock in front of your agent</h2>
+  <p class="sub">The public endpoint is for trying it out. For real client data run it on your own machine: it is one Python process, no database, keys live only in memory.</p>
+  <div class="split">
+    <div>
+      <div class="colhead"><span>tools</span></div>
+      <ul class="toolsl">
+        <li><code>read_document</code> opens a file, returns it redacted</li>
+        <li><code>write_restored</code> saves a draft with real values back</li>
+        <li><code>check_outbound</code> allow / review / block before sending</li>
+        <li><code>redact_text</code> reversible placeholders, one session</li>
+        <li><code>restore_text</code> for host code and humans</li>
+        <li><code>scan_pii</code> what is in this text</li>
+        <li><code>audit_trail</code> hash-chained log, counts only</li>
+        <li><code>list_documents</code> what the agent may open</li>
+      </ul>
+    </div>
+    <div class="code">
+      <div class="colhead"><span>Claude Code, remote demo endpoint</span></div>
+      <pre id="cmd1">claude mcp add --transport http redactgate https://HOST/mcp</pre>
+      <div class="colhead"><span>local, stdio (Claude Desktop, Cursor, Gemini CLI)</span></div>
+      <pre>git clone https://github.com/ctmakc/redactgate && cd redactgate
+pip install -e . "mcp>=2"
+# then in your client's MCP config:
+{"mcpServers": {"redactgate": {
+  "command": "redactgate-mcp",
+  "env": {"REDACTGATE_MCP_INBOX": "/path/to/client-files",
+          "REDACTGATE_MCP_OUTBOX": "/path/to/outbox"}}}}</pre>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span>RedactGate · AGPL-3.0 · MCP server built for Agent Stack 48 (Dec 2026) on top of the existing RedactGate engine</span>
+  <span><a href="https://github.com/ctmakc/redactgate">github.com/ctmakc/redactgate</a></span>
+</div></footer>
+<div class="sticky" id="sticky"><a class="btn primary" href="#run">Run the agent live</a></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hl=s=>esc(s).replace(/\[\[([A-Z][A-Z0-9_]*_[0-9a-f]{4,12})\]\]/g,'<span class="ph">[[$1]]</span>');
+$("#cmd1").textContent=`claude mcp add --transport http redactgate ${location.origin}/mcp`;
+let docs=[],cur=0;
+fetch("/api/docs").then(r=>r.json()).then(d=>{docs=d.documents;
+  $("#tabs").innerHTML=docs.map((x,i)=>`<button class="tab" role="tab" aria-selected="${i==0}" data-i="${i}">${esc(x.name.slice(0,2))} · ${esc(x.name.slice(3).replace(".txt","").replace(/_/g," "))}</button>`).join("");
+  show(0);
+  $("#tabs").onclick=e=>{const b=e.target.closest(".tab");if(b)show(+b.dataset.i)};
+});
+function show(i){cur=i;document.querySelectorAll(".tab").forEach((t,j)=>t.setAttribute("aria-selected",i==j));
+  $("#doc").textContent=docs[i].text;$("#doclab").textContent=`${docs[i].labelled} labelled values`;}
+function li(k,t){const el=document.createElement("li");el.innerHTML=`<span class="k">${esc(k)}</span><span class="t">${t}</span>`;$("#log").appendChild(el);$("#log").scrollTop=1e6;}
+function roll(el,v,n){const b=el.querySelector("b");b.textContent=n!=null?`${v} / ${n}`:v;}
+async function run(mode){
+  const d=docs[cur];if(!d)return;
+  $("#go").disabled=$("#gobase").disabled=true;$("#log").innerHTML="";$("#wire").textContent="waiting for the run to finish…";$("#reply").textContent="—";$("#ticket").textContent="—";$("#audit").textContent="";
+  ["#m1","#m2","#m3"].forEach(m=>{$(m).className="meter";roll($(m),"…")});
+  $("#state").textContent=mode=="airlock"?"running · through RedactGate":"running · no airlock";
+  try{
+    const r=await fetch("/api/run",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({document:d.name,mode})});
+    if(!r.ok){const e=await r.json().catch(()=>({error:r.statusText}));li("error",esc(e.error));throw 0;}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+    for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+      let i;while((i=buf.indexOf("\n\n"))>=0){const line=buf.slice(0,i);buf=buf.slice(i+2);if(line.startsWith("data: "))handle(JSON.parse(line.slice(6)),d,mode);}}
+  }catch(e){}
+  $("#go").disabled=$("#gobase").disabled=false;
+}
+function handle(ev,d,mode){
+  if(ev.kind=="model_request")li(`→ gemini #${ev.turn}`,`${(ev.bytes/1024).toFixed(1)} KB request`);
+  else if(ev.kind=="tool_call"){const a=Object.assign({},ev.args);if(a.text&&a.text.length>90)a.text=a.text.slice(0,90)+"…";li(`tool ${ev.tool}`,hl(JSON.stringify(a)));}
+  else if(ev.kind=="tool_result"){const r=ev.result||{};let t=r.redacted_text?hl(r.redacted_text.slice(0,140))+"…":r.text?esc(r.text.slice(0,140))+"…":hl(JSON.stringify(r).slice(0,160));
+    if(r.verdict)t=`verdict <b>${esc(r.verdict)}</b> ${esc((r.reasons||[]).join("; "))}`;li(`← ${ev.tool}`,t);}
+  else if(ev.kind=="model_text")li("gemini says",esc(ev.text.slice(0,200)));
+  else if(ev.kind=="error")li("error",esc(ev.error));
+  else if(ev.kind=="report"){const p=ev.report,n=p.labelled_values;
+    roll($("#m1"),p.values_sent_to_model,n);$("#m1").classList.add(p.values_sent_to_model?"bad":"good");
+    roll($("#m2"),p.values_sent_to_external_ticket,n);$("#m2").classList.add(p.values_sent_to_external_ticket?"bad":"good");
+    roll($("#m3"),p.real_values_in_saved_reply,null);
+    const raws=(d.raw||[]);
+    let w=(ev.wire||[]).map(c=>(c.parts||[]).map(p=>p.text||(p.functionCall?JSON.stringify(p.functionCall):"")||(p.functionResponse?JSON.stringify(p.functionResponse.response):"")).join("\n")).join("\n\n");
+    $("#wire").innerHTML=hl(w).slice(0,60000);
+    const f=Object.values(ev.files||{});$("#reply").textContent=f.length?f[f.length-1]:"(no file saved)";
+    $("#ticket").innerHTML=ev.tickets&&ev.tickets.length?hl(ev.tickets.join("\n")):"(no ticket sent)";
+    if(ev.audit)$("#audit").textContent=`audit trail: ${ev.audit.events.length} events, hash chain ${ev.audit.chain_valid?"verified":"BROKEN"} · head ${ev.audit.head.slice(0,16)}…`;
+    $("#state").textContent=`done · ${p.turns} model turns · ${p.seconds}s`;}
+}
+$("#go").onclick=()=>run("airlock");$("#gobase").onclick=()=>run("baseline");
+let psid=null;
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=async()=>{
+  const t=b.dataset.t;$("#pstate").textContent=t+"…";
+  const r=await fetch("/api/tool/"+t,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:$("#pin").value,session_id:psid})});
+  const j=await r.json();if(j.session_id){psid=j.session_id;$("#sid").textContent="session "+psid.slice(0,8)+"…";}
+  if(t=="redact_text"&&j.redacted_text){$("#pin").value=j.redacted_text;}
+  $("#pout").innerHTML=hl(JSON.stringify(j,null,1));$("#pstate").textContent=r.ok?"ok":"error";
+});
+fetch("/api/bench").then(r=>r.json()).then(b=>{
+  const rows=[];const pct=x=>(Math.round(x*1000)/10).toFixed(1)+"%";
+  if(b.detection){const [c,a]=b.detection.golden_heldout;
+    $("#heroline").innerHTML=`<span><strong>${pct(a.masked_recall)}</strong> of labelled values masked on a held-out set (was ${pct(c.masked_recall)})</span>`+(b.agent&&b.agent.summary.airlock?`<span><strong>${b.agent.summary.airlock.values_sent_to_model} of ${b.agent.summary.airlock.labelled_values}</strong> raw values reached Gemini across ${b.agent.summary.airlock.runs} agent run${b.agent.summary.airlock.runs==1?"":"s"}</span>`:"");
+    rows.push(`<div class="row reveal"><div><h3>Detection on a held-out set</h3><p>${c.texts} labelled texts (${c.labelled} values, CA/US/EU) that shipped with RedactGate before this hackathon. “Masked” = the value is covered by some placeholder.</p></div><div class="bars">
+      ${bar("core regex packs","",c.masked_recall)}${bar("MCP airlock","us",a.masked_recall)}
+      ${bar("typed precision · core","",c.typed_precision)}${bar("typed precision · airlock","us",a.typed_precision)}</div></div>`);}
+  if(b.agent){const s=b.agent.summary,bl=s.baseline,al=s.airlock;
+    if(bl&&al)rows.push(`<div class="row reveal"><div><h3>Same agent, same task, with and without the airlock</h3><p>${al.runs} + ${bl.runs} runs of a Gemini agent (${esc(b.agent.model)}) on 5 fictional client files. Counted in the exact request bodies sent to Gemini and in the text sent to the outside ticket tool.</p></div><div class="bars">
+      ${bar("to Gemini · no airlock","bad",bl.values_sent_to_model/bl.labelled_values,`${bl.values_sent_to_model}/${bl.labelled_values}`)}
+      ${bar("to Gemini · airlock","us",al.values_sent_to_model/al.labelled_values,`${al.values_sent_to_model}/${al.labelled_values}`)}
+      ${bar("to ticket · no airlock","bad",bl.values_sent_to_external_ticket/bl.labelled_values,`${bl.values_sent_to_external_ticket}/${bl.labelled_values}`)}
+      ${bar("to ticket · airlock","us",al.values_sent_to_external_ticket/al.labelled_values,`${al.values_sent_to_external_ticket}/${al.labelled_values}`)}
+      ${bar("replies saved · airlock","us",al.replies_saved/al.runs,`${al.replies_saved}/${al.runs}`)}</div></div>`);}
+  $("#rows").innerHTML=rows.join("")||"<p class='sub'>No benchmark files yet.</p>";
+  observe();
+});
+function bar(l,c,x,v){return `<div class="bar ${c}"><span>${l}</span><div class="track"><div class="fill" data-w="${(x||0)*100}"></div></div><span class="v">${v||(Math.round((x||0)*1000)/10).toFixed(1)+"%"}</span></div>`;}
+function observe(){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");e.target.querySelectorAll(".fill").forEach(f=>f.style.width=f.dataset.w+"%");io.unobserve(e.target);}}),{threshold:.2});
+  document.querySelectorAll(".reveal").forEach(el=>io.observe(el));}
+const hero=document.querySelector(".hero");
+new IntersectionObserver(([e])=>$("#sticky").classList.toggle("on",!e.isIntersecting),{threshold:0}).observe(hero);
+</script>
+</body>
+</html>

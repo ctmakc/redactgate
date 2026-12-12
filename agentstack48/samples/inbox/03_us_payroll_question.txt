@@ -1,0 +1,13 @@
+Hi team,
+
+We are onboarding a contractor in New York and need help with forms.
+
+Contractor: Robert Delgado, SSN 126-69-4888, email robert.delgado@example.com, phone (212) 555-0164.
+His spouse, Ana Delgado, files with ITIN 933-51-1544.
+Our company EIN is 05-2534667 (Hudson Ridge Logistics LLC).
+
+Question: should Robert get a 1099-NEC or go on W-2 payroll, given he works 40 hours a week
+on our schedule? Please send us a short answer we can forward to him.
+
+Mark Feldman
+Operations, Hudson Ridge Logistics LLC
