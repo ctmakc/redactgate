@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""The proof's steps one at a time, to look around by hand. Machines and points go by name.
+
+prove/look agent NAME [--plain]    a machine whose agent has read a client's file; --plain: without the airlock
+prove/look ask NAME                has the agent write to the client, and shows what the model was sent
+prove/look capture NAME POINT      takes a point, and tells what the seal did
+prove/look fork POINT NAME         starts a fork
+prove/look file NAME               the client's file, and what the agent remembers of it
+prove/look scan NAME               counts the client's values in all of the machine's RAM
+prove/look whoami NAME             how the airlock sees the machine
+prove/look clear                   removes the machines, points and disks made here
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import prove
+
+KEPT = Path(__file__).resolve().parent / ".look.json"
+
+
+def main(what, *names):
+    kept = json.loads(KEPT.read_text()) if KEPT.exists() else {"names": {}, "made": {}}
+    name, ids = names[0] if names else "", kept["names"]
+    prove.MADE = kept["made"] or prove.MADE
+    if what == "agent":
+        prove.NET = prove.net()
+        ids[name] = prove.start(name, service="--plain" not in names)
+        print(f"{name} is running: {ids[name]}")
+    elif what == "ask":
+        said = prove.agent(ids[name], "ask")
+        if "refused" in said:
+            print("refused:", said["refused"]["message"])
+        else:
+            sent = prove.seen()[-1]["body"]["messages"][-1]["content"]
+            print("The model was sent:\n" + sent.rstrip() + "\n\nThe agent was answered:\n" + said["said"])
+    elif what == "capture":
+        ids[names[1]] = prove.capture(ids[name], names[1])
+        print(f"{names[1]} is taken: {ids[names[1]]}")
+        if "airlock" in prove.vx("machine", "get", ids[name], "--json"):
+            prove.until(lambda: not prove.state(ids[name])["sealed_now"])
+            seal = prove.state(ids[name])["last_seal"] or {}
+            print(f"sealed in {seal['ms']} ms: {seal['files']} file, {seal['masked']} values masked in memory,")
+            print(f"{seal['searched_mb']} MB of RAM searched, values left: {seal['left']}")
+    elif what == "fork":
+        prove.NET = prove.net()
+        ids[names[1]] = prove.fork(ids[name], names[1])
+        print(f"{names[1]} is running: {ids[names[1]]}")
+    elif what == "file":
+        print(
+            "$ cat /work/client.txt\n" + (prove.execute(ids[name], "sh", "-c", "cat /work/client.txt 2>&1").rstrip() or "(empty)")
+        )
+        print("\nIn the agent's memory:\n" + prove.agent(ids[name], "remember")["dossier"].rstrip())
+    elif what == "scan":
+        hits, ram = prove.scan(ids[name])
+        print(f"{ram} MB of RAM read. Copies found:")
+        for value, count in hits.items():
+            print(f"  {value:<8} {count}")
+    elif what == "whoami":
+        print(json.dumps(prove.whoami(ids[name]), indent=2))
+    elif what == "clear":
+        prove.clear()
+        KEPT.unlink(missing_ok=True)
+        return
+    else:
+        sys.exit(__doc__)
+    kept["made"] = prove.MADE
+    KEPT.write_text(json.dumps(kept))
+
+
+if __name__ == "__main__":
+    main(*(sys.argv[1:] or ["help"]))

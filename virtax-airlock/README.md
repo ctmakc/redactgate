@@ -40,9 +40,12 @@ On an empty Ubuntu 24.04 server with KVM (it becomes a virtax host; a cloud mach
 virtualization will do):
 
 ```bash
-git clone -b virtax-holiday https://github.com/ctmakc/RedactGate && cd RedactGate/virtax-airlock
+git clone -b virtax-holiday https://github.com/ctmakc/redactgate && cd redactgate/virtax-airlock
 deploy/fresh-server
 ```
+
+**Or read a run:** [`virtax-airlock-proof`](https://github.com/ctmakc/redactgate/actions/workflows/virtax-airlock-proof.yml) does exactly
+this on an empty GitHub machine, which has KVM and a new enough kernel, on every change.
 
 This installs the build tools, a one-server virtax cluster and the airlock, and then runs
 [`prove/prove.py`](prove/prove.py): 30 checks against real machines on the cluster. Only the model is played,
@@ -57,6 +60,8 @@ It starts by showing the problem on a plain fork:
   PASS  the values are nowhere in the fork's RAM  ({'SIN': 0, 'e-mail': 0, 'API key': 0} in 511 MB)
   PASS  its agent runs on, with asterisks  ('Client: **************\nSIN: ***********\nEmail')
 ```
+
+[`prove/look`](prove/look) does the same a step at a time: start an agent, ask, capture, fork, scan.
 
 The scanner the proof counts with is a separate program from the one that seals
 ([`prove/scan.py`](prove/scan.py), run inside the fork over `/proc/kcore`).
@@ -112,11 +117,11 @@ On an m7i-flex.xlarge (4 vCPU, nested virtualization), a 512 MB machine with a P
 
 | | |
 |---|---|
-| Copies of three values in a plain fork's RAM | 18–20 of each |
+| Copies of three values in a plain fork's RAM | 18–30 of each |
 | The same in a fork of a sealed point | 0 |
-| Sealing, search of all RAM twice included | 1.6–2.7 s |
+| Sealing, search of all RAM twice included | 1.6–2.7 s, 3.2 s when something is left |
 | The captured machine's agent stands still | 2–3 s |
-| The airlock's own time per model call | 6 ms in the middle, 22 ms at most |
+| The airlock's own time per model call | 2–6 ms in the middle, 22 ms at most |
 
 Searching goes at about 0.8 GB/s here, so with init's five seconds this suits machines of up to about 1 GB. Past
 the time, everything is put back, the point has no receipt, and its forks are quarantined.
