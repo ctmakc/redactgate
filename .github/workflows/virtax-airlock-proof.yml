@@ -1,0 +1,24 @@
+name: virtax-airlock-proof
+# The README from the top, on an empty machine: installs a one-server virtax cluster and the
+# airlock on it, and runs prove/prove.py against real microVMs.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["virtax-airlock/**", ".github/workflows/virtax-airlock-proof.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: What this machine is
+        run: |
+          uname -r; nproc; free -g | head -2; df -h / /mnt; ls -l /dev/kvm
+          sudo -n true && echo sudo
+          apt-cache policy linux-image-azure linux-image-generic-hwe-24.04 | grep -B1 -A1 Candidate
+      - run: virtax-airlock/deploy/fresh-server
