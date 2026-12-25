@@ -44,7 +44,7 @@ git clone -b virtax-holiday https://github.com/ctmakc/redactgate && cd redactgat
 deploy/fresh-server
 ```
 
-**Or watch it:** [a real session, under two minutes](https://cdn.jsdelivr.net/gh/ctmakc/redactgate@virtax-holiday/virtax-airlock/docs/demo.mp4)
+**Or watch it:** [a real session, under two minutes](https://cdn.jsdelivr.net/gh/ctmakc/redactgate@c472309d83ae3577f6dff241454d2f8a75d1f298/virtax-airlock/docs/demo.mp4)
 ([file](docs/demo.mp4)). The client in it is made up.
 
 **Or read a run:** [`virtax-airlock-proof`](https://github.com/ctmakc/redactgate/actions/workflows/virtax-airlock-proof.yml) does exactly
