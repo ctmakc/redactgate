@@ -40,7 +40,7 @@ On an empty Ubuntu 24.04 server with KVM (it becomes a virtax host; a cloud mach
 virtualization will do):
 
 ```bash
-git clone https://github.com/ctmakc/RedactGate && cd RedactGate/virtax-airlock
+git clone -b virtax-holiday https://github.com/ctmakc/RedactGate && cd RedactGate/virtax-airlock
 deploy/fresh-server
 ```
 
