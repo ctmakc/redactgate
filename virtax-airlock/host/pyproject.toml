@@ -1,0 +1,30 @@
+[project]
+name = "airlock-host"
+version = "0.1.0"
+description = "RedactGate Airlock beside a virtax worker: a host service"
+requires-python = ">=3.12"
+license = "AGPL-3.0-or-later"
+dependencies = [
+    "cryptography>=45",
+    "fastapi>=0.115",
+    "grpcio>=1.76",
+    "httpx>=0.28",
+    "pydantic-settings>=2.7",
+    "pyyaml>=6",
+    "uvicorn>=0.34",
+    "virtax==0.1.20",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=0.25", "ruff>=0.9"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+extend-exclude = ["airlock_host/pb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "I", "UP"]

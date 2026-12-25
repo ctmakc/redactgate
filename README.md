@@ -12,6 +12,8 @@ Client (OpenAI SDK / Cursor / LibreChat)  ──base_url=http://localhost:8088/v
 
 > **New: RedactGate MCP — a privacy airlock for AI agents** (Agent Stack 48, Dec 2026). Nine MCP tools let any agent open client files, draft and file work while the cloud model only sees placeholders: same Gemini agent, 40/40 raw values sent without it, 0/40 with it. Live demo **[redactgate-mcp.mmix.biz](https://redactgate-mcp.mmix.biz)** · details in [`agentstack48/`](agentstack48/README.md) · `pip install -e ".[mcp]" && redactgate-mcp`.
 
+> **New: RedactGate Airlock for virtax** (virtax holiday hackathon, Dec 2026). The same detector as a firewall for agent sandboxes: model calls leave a microVM redacted and without a key in it, and its snapshots leave sealed, down to the last byte of RAM. A fork wakes up with asterisks. Details and a one-command proof in [`virtax-airlock/`](virtax-airlock/README.md).
+
 ![RedactGate admin console](docs/dashboard.png)
 
 **Landing page:** a self-contained marketing site lives in [`site/index.html`](site/index.html) (deploy to any static host). A launch kit is in [`docs/LAUNCH.md`](docs/LAUNCH.md).

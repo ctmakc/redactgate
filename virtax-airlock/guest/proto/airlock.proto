@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+// What the airlock guest service answers the airlock host service. The host service
+// reaches it through the worker (`virtax.cluster.Hosted/Call`), so nothing else inside
+// the machine can answer in its place.
+package airlock.v1;
+
+service Airlock {
+  rpc Attest(AttestRequest) returns (Attestation);
+  rpc State(StateRequest) returns (StateAnswer);
+}
+
+message AttestRequest {}
+
+message Attestation {
+  // The machine init says this is.
+  string machine = 1;
+  // How long this kernel has been up. A fork carries its parent's: it is older than
+  // the machine record itself, which is how the host service tells it is a fork.
+  double uptime = 2;
+  // The machine whose memory this one started with, when the service lived through the start.
+  string parent = 3;
+  // The receipt of the seal that memory was captured under, signed by the host service.
+  string receipt = 4;
+}
+
+message StateRequest {}
+
+message StateAnswer {
+  // JSON, for people: what is sealed now, the last seal and the last failure.
+  string json = 1;
+}

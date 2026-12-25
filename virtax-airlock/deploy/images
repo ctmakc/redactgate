@@ -1,0 +1,73 @@
+#!/bin/bash
+# Builds the two services as OCI images and serves them from a small registry on this server,
+# at 127.0.0.1:5000. Prints the images by digest. Safe to run again.
+#
+# Needs: a Rust toolchain with the musl target of this architecture, and uv.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+crane_version=v0.22.1
+work=$PWD/deploy/.work
+registry=127.0.0.1:5000
+arch=$(uname -m)
+case $arch in
+x86_64) crane_arch=x86_64 oci_arch=amd64 ;;
+aarch64) crane_arch=arm64 oci_arch=arm64 ;;
+*) echo "images: virtax runs on x86_64 and aarch64, this is $arch" >&2; exit 2 ;;
+esac
+mkdir -p "$work"
+
+if [ ! -x "$work/crane" ]; then
+    from=https://github.com/google/go-containerregistry/releases/download/$crane_version
+    archive=go-containerregistry_Linux_$crane_arch.tar.gz
+    curl -fsSL -o "$work/$archive" "$from/$archive"
+    (cd "$work" && curl -fsSL "$from/checksums.txt" | grep " $archive\$" | sha256sum -c --quiet)
+    tar -C "$work" -xzf "$work/$archive" crane
+fi
+
+# The guest service: one static program, as it runs inside whatever image the machine has.
+target=$arch-unknown-linux-musl
+(cd guest && cargo build --release --locked --quiet --target "$target")
+rm -rf "$work/guest" "$work/host"
+install -D "guest/target/$target/release/airlock-guest" "$work/guest/bin/airlock-guest"
+
+# The host service: a Python that can be moved, the libraries, RedactGate's engine and this.
+# A worker runs it as a process on the host, so it brings everything but the C library.
+uv python install --quiet 3.12
+python=$(uv python find --managed-python 3.12)
+mkdir -p "$work/host/app"
+cp -r "$(dirname "$(dirname "$(readlink -f "$python")")")" "$work/host/python"
+rm -rf "$work"/host/python/lib/python3.12/{test,idlelib,tkinter,ensurepip} "$work"/host/python/{share,include}
+uv export --quiet --project host --no-dev --no-emit-project --locked -o "$work/requirements.txt"
+uv pip install --quiet --python "$python" --target "$work/host/site" -r "$work/requirements.txt"
+cp -r ../app host/airlock_host "$work/host/app/"
+"$work/host/python/bin/python3" -m compileall -q --invalidation-mode unchecked-hash "$work/host/app" "$work/host/site" || true
+cat >"$work/host/app/start.py" <<'RUN'
+"""A worker lets the program itself listen on port 80, and no program that one starts: so
+Python is what it runs, on this file, which finds the libraries beside it."""
+
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.append(str(Path(__file__).resolve().parents[1] / "site"))
+
+from airlock_host.__main__ import main  # noqa: E402
+
+main()
+RUN
+
+# The registry keeps its manifests in memory: after it restarts, this fills it again.
+if ! curl -sf "http://$registry/v2/" >/dev/null; then
+    mkdir -p "$work/blobs"
+    setsid nohup "$work/crane" registry serve --address "$registry" --disk "$work/blobs" >"$work/registry.log" 2>&1 &
+    for _ in $(seq 50); do curl -sf "http://$registry/v2/" >/dev/null && break; sleep 0.1; done
+fi
+entry() { case $1 in guest) echo /bin/airlock-guest ;; host) echo /python/bin/python3.12,app/start.py ;; esac; }
+for image in guest host; do
+    tar -C "$work/$image" --owner=0 --group=0 --sort=name --mtime=@0 -cf "$work/$image.tar" .
+    "$work/crane" append --insecure -f "$work/$image.tar" -t "$registry/airlock-$image:1" >/dev/null 2>&1
+    "$work/crane" mutate --insecure "$registry/airlock-$image:1" --set-platform "linux/$oci_arch" \
+        -t "$registry/airlock-$image:1" --entrypoint "$(entry "$image")" >/dev/null 2>&1
+    echo "airlock-$image $registry/airlock-$image@$("$work/crane" digest --insecure "$registry/airlock-$image:1")"
+done | tee "$work/images"

@@ -1,0 +1,64 @@
+#!/bin/bash
+# From an empty server to a proven airlock: installs the build tools, a virtax cluster of this
+# one server, the airlock on it, and runs prove/prove.py. About five minutes. Safe to run again.
+#
+#   deploy/fresh-server
+#
+# The server: Ubuntu 24.04 or later on x86-64, with /dev/kvm, a kernel of 6.17 or later, 16 GB
+# of memory, 45 GB of free disk and a user with passwordless sudo. It becomes a virtax host, so
+# take one that does nothing else. A cloud machine will do if it has nested virtualization, as
+# m7i-flex.xlarge on AWS does with `--cpu-options NestedVirtualization=enabled`.
+set -euo pipefail
+here=$(cd "$(dirname "$0")/.." && pwd)
+cluster=${CLUSTER:-$HOME/virtax-one}
+
+echo "== this server"
+fail() { echo "fresh-server: $1" >&2; exit 2; }
+[ "$(uname -m)" = x86_64 ] || fail "the guest service has been proven on x86-64 only"
+[ -e /dev/kvm ] || fail "there is no /dev/kvm: turn on (nested) virtualization"
+printf '6.17\n%s\n' "$(uname -r | cut -d- -f1)" | sort -VC || fail "virtax needs a kernel of 6.17 or later, this is $(uname -r)"
+sudo -n true || fail "sudo asks for a password"
+read -r device address < <(ip -4 route get 1.1.1.1 | sed -n 's/.* dev \([^ ]*\).* src \([0-9.]*\).*/\1 \2/p')
+echo "$(uname -r), $device, $address"
+
+echo "== tools"
+sudo apt-get update -qq
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq build-essential jq curl >/dev/null
+export PATH=$HOME/.local/bin:$HOME/.cargo/bin:$PATH
+command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh -s -- --quiet
+command -v cargo >/dev/null || curl -fsSL https://sh.rustup.rs | sh -s -- -y --quiet --profile minimal
+rustup target add --quiet x86_64-unknown-linux-musl 2>/dev/null || rustup target add x86_64-unknown-linux-musl
+
+echo "== virtax"
+mkdir -p "$cluster" && cd "$cluster"
+if [ ! -s .virtax-state/api-key ]; then
+    # The installer reaches every host over ssh, this one too.
+    mkdir -p -m 700 ~/.ssh
+    [ -f ~/.ssh/id_ed25519 ] || ssh-keygen -q -t ed25519 -N "" -f ~/.ssh/id_ed25519
+    grep -qsf ~/.ssh/id_ed25519.pub ~/.ssh/authorized_keys || cat ~/.ssh/id_ed25519.pub >>~/.ssh/authorized_keys
+    ssh-keygen -F "$address" >/dev/null 2>&1 || ssh-keyscan -H "$address" >>~/.ssh/known_hosts 2>/dev/null
+    from=https://storage.googleapis.com/virtax-releases
+    curl -fsSL $from/install-virtax-install.sh | sh
+    curl -fsSL $from/install-vx.sh | sh
+    [ -f cluster.toml ] || ./virtax-install init --example single-node
+    sed -i "s/192\.0\.2\.10/$address/g; s/^ssh = .*/ssh = \"$USER@$address\"/; s/^outside = .*/outside = \"$device\"/; s/^size = .*/size = \"32GiB\"/" cluster.toml
+    ./virtax-install up cluster.toml
+fi
+export VIRTAX_API=$address VIRTAX_API_KEY
+VIRTAX_API_KEY=$(cat .virtax-state/api-key)
+
+echo "== a model that writes down what it is sent"
+curl -sf http://127.0.0.1:8085/seen >/dev/null || {
+    setsid nohup python3 "$here/tools/recorder.py" >"$cluster/recorder.log" 2>&1 &
+    sleep 1
+}
+
+echo "== the airlock"
+AIRLOCK_UPSTREAM_KEY=${AIRLOCK_UPSTREAM_KEY:-demo-provider-key-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')} \
+    "$here/deploy/up" "$cluster/cluster.toml"
+
+echo "== proof"
+python3 "$here/prove/prove.py"
+echo
+echo "To use vx here:"
+echo "  export PATH=\$HOME/.local/bin:\$PATH VIRTAX_API=$address VIRTAX_API_KEY=\$(cat $cluster/.virtax-state/api-key)"

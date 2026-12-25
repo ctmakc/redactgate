@@ -1,0 +1,95 @@
+#!/bin/bash
+# Puts the airlock on a virtax cluster of one server, on that server:
+#   deploy/up path/to/cluster.toml
+#
+# It builds the images, keeps the airlock's secrets in a virtax secret store, writes the two
+# services into cluster.toml between two marks, and runs `virtax-install up`. Run it again
+# after a change. VIRTAX_API and VIRTAX_API_KEY must say how to reach the cluster.
+#
+#   AIRLOCK_AT             the airlock's address for machines      (10.64.255.201)
+#   AIRLOCK_UPSTREAM       an OpenAI-compatible API, up to /v1     (http://127.0.0.1:8085/v1, tools/recorder.py)
+#   AIRLOCK_UPSTREAM_KEY   its key; kept in the store, so needed only once
+#   AIRLOCK_API_KEY        an API key of the airlock's own        (VIRTAX_API_KEY)
+#   AIRLOCK_MODELS         models machines may ask for, by commas  (any)
+#   VIRTAX_INSTALL         the installer                           (virtax-install beside cluster.toml)
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+toml=$(readlink -f "${1:?the path of cluster.toml}")
+installer=${VIRTAX_INSTALL:-$(dirname "$toml")/virtax-install}
+at=${AIRLOCK_AT:-10.64.255.201}
+upstream=${AIRLOCK_UPSTREAM:-http://127.0.0.1:8085/v1}
+: "${VIRTAX_API:?the control API, such as http://10.0.0.5:7400}" "${VIRTAX_API_KEY:?an API key}"
+
+echo "== images"
+"$here/images"
+guest=$(awk '$1 == "airlock-guest" {print $2}' "$here/.work/images")
+host=$(awk '$1 == "airlock-host" {print $2}' "$here/.work/images")
+
+echo "== secrets"
+store=$(vx secret store list --json | jq -r '[.. | objects | select(.name? == "airlock") | .id][0] // empty')
+[ -n "$store" ] || store=$(vx secret store create --name airlock --json | jq -r .id)
+kept=$(vx secret store get "$store" --json)
+keep() { # NAME: keeps standard input as a secret, unless the store has one of that name
+    if jq -e --arg name "$1" '[.. | strings, (objects | keys[])] | any(. == $name)' <<<"$kept" >/dev/null; then
+        cat >/dev/null
+    else
+        vx secret set "$store/$1" >/dev/null
+    fi
+}
+random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+[ -s "$here/.work/operator-token" ] || (umask 077 && random >"$here/.work/operator-token")
+random | keep master-key
+vx secret set "$store/operator-token" <"$here/.work/operator-token" >/dev/null
+# An API key can not make another one: a person has to (`vx key create`). Without one of its
+# own, the airlock is given the key this script was run with.
+printf %s "${AIRLOCK_API_KEY:-$VIRTAX_API_KEY}" | keep api-key
+if [ -n "${AIRLOCK_UPSTREAM_KEY:-}" ]; then
+    printf %s "$AIRLOCK_UPSTREAM_KEY" | vx secret set "$store/upstream-key" >/dev/null
+else
+    printf %s none | keep upstream-key
+fi
+echo "$store"
+
+echo "== cluster.toml"
+models=$(jq -nc --arg all "${AIRLOCK_MODELS:-}" '$all | split(",") | map(select(. != ""))')
+cp "$toml" "$toml.before-airlock"
+sed -i '/^# >>> airlock/,/^# <<< airlock/d' "$toml"
+cat >>"$toml" <<TOML
+# >>> airlock (written by deploy/up)
+[[cluster.host_services]]
+name = "airlock"
+at = "$at"
+image = "$host"
+
+[cluster.host_services.config]
+api = "$VIRTAX_API"
+upstreams.default = { base_url = "$upstream", key_variable = "UPSTREAM_KEY" }
+policies.default = { models = $models }
+policies.no-forks = { models = $models, forks = "none" }
+policies.no-cards = { models = $models, block = ["CREDIT_CARD"] }
+
+[cluster.host_services.variables]
+AIRLOCK_MASTER_KEY = { store = "$store", name = "master-key" }
+AIRLOCK_OPERATOR_TOKEN = { store = "$store", name = "operator-token" }
+AIRLOCK_API_KEY = { store = "$store", name = "api-key" }
+UPSTREAM_KEY = { store = "$store", name = "upstream-key" }
+
+[[cluster.guest_services]]
+name = "airlock"
+image = "$guest"
+command = ["/bin/airlock-guest"]
+hooks = ["before-capture", "after-start-from-point", "after-wake"]
+# <<< airlock
+TOML
+
+echo "== cluster"
+"$installer" up "$toml"
+for _ in $(seq 60); do
+    if curl -sf --max-time 2 "http://$at/healthz"; then
+        echo " - the airlock answers at $at"
+        exit 0
+    fi
+    sleep 1
+done
+echo "up: nothing answers at $at; see /var/lib/virtax/services/host/airlock/log" >&2
+exit 1
