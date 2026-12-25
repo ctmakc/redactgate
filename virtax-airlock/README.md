@@ -44,6 +44,9 @@ git clone -b virtax-holiday https://github.com/ctmakc/redactgate && cd redactgat
 deploy/fresh-server
 ```
 
+**Or watch it:** [a real session, under two minutes](https://cdn.jsdelivr.net/gh/ctmakc/redactgate@virtax-holiday/virtax-airlock/docs/demo.mp4)
+([file](docs/demo.mp4)). The client in it is made up.
+
 **Or read a run:** [`virtax-airlock-proof`](https://github.com/ctmakc/redactgate/actions/workflows/virtax-airlock-proof.yml) does exactly
 this on an empty GitHub machine, which has KVM and a new enough kernel, on every change.
 
